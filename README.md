@@ -1,5 +1,14 @@
 # React + TypeScript + Vite
 
+## Tests
+
+Unit tests use the built-in `node:test` runner with `tsx` for TypeScript loading:
+
+- `pnpm test` — run the suite once
+- `pnpm run test:watch` — re-run on file changes
+
+The tests are self-contained: they stub `fetch` entirely, so no backend, database, or credentials are needed.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
