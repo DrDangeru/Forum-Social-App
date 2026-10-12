@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 export function useDropdownAutoClose(
-  containerRef: React.RefObject<HTMLElement>,
+  containerRef: React.RefObject<HTMLElement | null>,
   isOpen: boolean,
   onClose: () => void
 ) {

@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import axios from 'axios';
+import { api } from '../lib/api';
 import { ProfileContext, ProfileContextType } from '../contexts/ProfileContext';
 import type { Profile } from '../types/clientTypes';
 import { useAuth } from '../hooks/useAuth';
@@ -33,8 +33,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   // Fetch a profile by userId
   const fetchProfile = useCallback(async (userId: string) => {
     try {
-      const response = await axios.get(`/api/profile/${userId}`);
-      const profile = response.data;
+      const profile = await api.get(`/api/profile/${userId}`);
       
       setProfiles(prevProfiles => ({
         ...prevProfiles,
@@ -86,7 +85,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       const newProfile = { ...existingProfile, ...updatedProfile };
       
       // Send update to server
-      await axios.put(`/api/profile/${targetUserId}`, newProfile);
+      await api.put(`/api/profile/${targetUserId}`, newProfile);
       
       // Re-fetch the profile to ensure we have the latest data
       return await fetchProfile(targetUserId);

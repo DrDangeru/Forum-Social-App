@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { AuthState, AuthCredentials, User } from '../types/clientTypes';
-import axios from 'axios';
+import { api, ApiError } from './api';
 import { AuthContext } from '../contexts/AuthContext';
 
 // Default auth state
@@ -17,12 +17,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const login = useCallback(async (credentials: AuthCredentials): Promise<User> => {
         try {
-            const response = await axios.post('/api/auth/login', credentials);
-            if (!response.data?.user) {
+            const data = await api.post('/api/auth/login', credentials);
+            if (!data?.user) {
                 throw new Error('User data not found in response');
             }
 
-            const user = response.data.user;
+            const user = data.user;
             setAuthState({
                 user,
                 isAuthenticated: true,
@@ -32,15 +32,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             return user;
         } catch (error) {
-            if (axios.isAxiosError(error) && error.response) {
-                throw new Error(error.response.data?.error || 'Login failed');
+            if (error instanceof ApiError) {
+                throw new Error(error.serverMessage || 'Login failed');
             }
             throw new Error('Login failed');
         }
     }, []);
 
     const logout = useCallback(() => {
-        axios.post('/api/auth/logout')
+        api.post('/api/auth/logout')
             .then(() => setAuthState(defaultAuthState))
             .catch(() => setAuthState(defaultAuthState));
     }, []);
@@ -52,10 +52,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }): Promise<User> => {
         try {
             // Send registration data without userId (server will generate it)
-            const response = await axios.post('/api/auth/register', data);
+            const result = await api.post('/api/auth/register', data);
             
             const user: User = {
-                userId: String(response.data.userId), // Use server-generated userId
+                userId: String(result.userId), // Use server-generated userId
                 username: data.username,
                 email: data.email,
                 passwordHash: '', // Don't store password hash on client
@@ -76,8 +76,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             
             return user;
         } catch (error) {
-            if (axios.isAxiosError(error) && error.response) {
-                throw new Error(error.response.data?.error || 'Registration failed');
+            if (error instanceof ApiError) {
+                throw new Error(error.serverMessage || 'Registration failed');
             }
             throw new Error('Registration failed');
         }

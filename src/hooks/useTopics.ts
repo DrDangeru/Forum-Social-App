@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import { api } from '../lib/api';
 import { Topic } from '../types/clientTypes';
 import { useAuth } from './useAuth';
 
@@ -21,10 +21,10 @@ export function useTopics() {
     try {
       setUserTopicsLoading(true);
       setUserTopicsError(null);
-      const response = await axios.get(`/api/topics/user/${user.userId}`);
+      const topics = await api.get(`/api/topics/user/${user.userId}`);
       
       // Ensure each topic has a posts array and correct isPublic field
-      const processedTopics = response.data.map((topic: any) => ({
+      const processedTopics = topics.map((topic: any) => ({
         ...topic,
         posts: topic.posts || [],
         isPublic: topic.isPublic === 1 || topic.isPublic === true
@@ -46,10 +46,10 @@ export function useTopics() {
     try {
       setFriendTopicsLoading(true);
       setFriendTopicsError(null);
-      const response = await axios.get(`/api/topics/friends/${user.userId}`);
+      const topics = await api.get(`/api/topics/friends/${user.userId}`);
       
       // Ensure each topic has a posts array and correct isPublic field
-      const processedTopics = response.data.map((topic: any) => ({
+      const processedTopics = topics.map((topic: any) => ({
         ...topic,
         posts: topic.posts || [],
         isPublic: topic.isPublic === 1 || topic.isPublic === true
@@ -71,10 +71,10 @@ export function useTopics() {
     try {
       setFollowedTopicsLoading(true);
       setFollowedTopicsError(null);
-      const response = await axios.get(`/api/topics/followed/${user.userId}`);
+      const topics = await api.get(`/api/topics/followed/${user.userId}`);
       
       // Ensure each topic has a posts array and correct isPublic field
-      const processedTopics = response.data.map((topic: any) => ({
+      const processedTopics = topics.map((topic: any) => ({
         ...topic,
         posts: topic.posts || [],
         isPublic: topic.isPublic === 1 || topic.isPublic === true
@@ -94,7 +94,7 @@ export function useTopics() {
     if (!user) return false;
     
     try {
-      await axios.post(`/api/topics/follows`, { 
+      await api.post(`/api/topics/follows`, { 
         userId: user.userId,
         topicId
       });
@@ -111,11 +111,9 @@ export function useTopics() {
     if (!user) return false;
     
     try {
-      await axios.delete(`/api/topics/follows`, { 
-        data: { 
-          userId: user.userId,
-          topicId
-        } 
+      await api.delete(`/api/topics/follows`, { 
+        userId: user.userId,
+        topicId
       });
       // Refresh followed topics after unfollowing
       fetchFollowedTopics();
@@ -131,9 +129,9 @@ export function useTopics() {
     
     try {
       // Get all follows for this user
-      const response = await axios.get(`/api/topics/follows/${user.userId}`);
+      const follows = await api.get(`/api/topics/follows/${user.userId}`);
       // Check if the topicId is in the response
-      return response.data.some((follow: any) => follow.topicId === topicId);
+      return follows.some((follow: any) => follow.topicId === topicId);
     } catch (err) {
       console.error('Failed to check follow status:', err);
       return false;

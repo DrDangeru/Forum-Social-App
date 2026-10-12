@@ -1,6 +1,6 @@
 import { useContext, useEffect } from 'react';
 import { ProfileContext, ProfileContextType } from '../contexts/ProfileContext';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 
 export function useProfile(userId?: string): ProfileContextType {
   const context = useContext(ProfileContext);
