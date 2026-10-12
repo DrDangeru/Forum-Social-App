@@ -1,0 +1,14 @@
+@layer components {
+  .app-shell {
+    min-height: 100vh;
+    background-color: var(--gray-50);
+  }
+
+  .app-shell__main {
+    padding-top: 4rem;
+  }
+
+  .app-shell__loading {
+    padding: 1rem;
+  }
+}
