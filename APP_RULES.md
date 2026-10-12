@@ -22,7 +22,7 @@
 ## Styling
 
 - New styles will use css classes instead of inline styles
-- Tailwind CSS will be gradually phased out
+- Styling is plain CSS (one file per component, BEM class names, cascade layers); Tailwind has been removed
 
 ## Linting and Formatting
 
