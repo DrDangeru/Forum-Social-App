@@ -8,6 +8,7 @@ import { BasicProfile } from '../types/clientTypes';
 import { getInitials } from '../lib/utils';
 import { Search, UserPlus } from 'lucide-react';
 
+import './AddFriend.css';
 const AddFriend: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState<BasicProfile[]>([]);
@@ -40,12 +41,12 @@ const AddFriend: React.FC = () => {
   };
 
   return (
-    <Card className="w-full">
+    <Card className="add-friend__card">
       <CardHeader>
         <CardTitle>Add Friends</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="flex space-x-2 mb-4">
+        <div className="add-friend__search">
           <Input
             placeholder="Search by name or username"
             value={searchTerm}
@@ -53,28 +54,27 @@ const AddFriend: React.FC = () => {
             onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
           />
           <Button onClick={handleSearch} disabled={isSearching}>
-            <Search size={16} className="mr-1" />
+            <Search size={16} className="add-friend__button-icon" />
             Search
           </Button>
         </div>
         
         {isSearching && (
-          <div className="text-center py-4">Searching...</div>
+          <div className="add-friend__message">Searching...</div>
         )}
         
         {searchError && (
-          <div className="text-red-500 text-center py-2">{searchError}</div>
+          <div className="add-friend__error">{searchError}</div>
         )}
         
         {!isSearching && searchResults.length > 0 && (
-          <div className="space-y-4 mt-2">
+          <div className="add-friend__results">
             {searchResults.map((user) => {
               const status = getFriendRequestStatus(user.userId);
               
               return (
-                <div key={user.userId} className="flex items-center justify-between
-                 p-3 rounded-lg border">
-                  <div className="flex items-center space-x-3">
+                <div key={user.userId} className="add-friend__result">
+                  <div className="add-friend__user">
                     <Avatar>
                       {user.avatarUrl ? (
                         <AvatarImage src={user.avatarUrl} 
@@ -85,8 +85,8 @@ const AddFriend: React.FC = () => {
                       )}
                     </Avatar>
                     <div>
-                      <p className="font-medium">{user.firstName} {user.lastName}</p>
-                      <p className="text-sm text-muted-foreground">@{user.username}</p>
+                      <p className="add-friend__name">{user.firstName} {user.lastName}</p>
+                      <p className="add-friend__username">@{user.username}</p>
                     </div>
                   </div>
                   
@@ -95,7 +95,7 @@ const AddFriend: React.FC = () => {
                       onClick={() => sendFriendRequest(user.userId)}
                       size="sm"
                     >
-                      <UserPlus size={16} className="mr-1" />
+                      <UserPlus size={16} className="add-friend__button-icon" />
                       Add Friend
                     </Button>
                   )}
@@ -136,7 +136,7 @@ const AddFriend: React.FC = () => {
         )}
         
         {!isSearching && searchResults.length === 0 && searchTerm && (
-          <div className="text-center py-4">No users found</div>
+          <div className="add-friend__message">No users found</div>
         )}
       </CardContent>
     </Card>

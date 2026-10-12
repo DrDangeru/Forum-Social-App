@@ -5,7 +5,6 @@ import type { Ad, AdPlacement, AdFormData, AdStats } from '../types/clientTypes'
 import { 
   BarChart3, 
   Plus, 
-  Settings, 
   Trash2, 
   Edit3, 
   Eye, 
@@ -14,12 +13,11 @@ import {
   ShieldCheck,
   X,
   Zap,
-  Globe,
   Layout,
   LayoutDashboard
 } from 'lucide-react';
-import { cn } from '../lib/utils';
 
+import './AdminDashboard.css';
 const initialFormData: AdFormData = {
   title: '',
   imageUrl: '',
@@ -161,12 +159,12 @@ const AdminDashboard: React.FC = () => {
 
   if (!user?.isAdmin) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen p-8 bg-orange-50/50">
-        <div className="neo-brutal-card bg-red-100 p-12 text-center border-red-600 max-w-lg">
-          <ShieldCheck className="h-16 w-16 mx-auto text-red-600 mb-4" />
-          <h2 className="text-3xl font-black uppercase text-red-600 mb-4 tracking-tighter italic">Access Restricted</h2>
-          <p className="font-bold text-red-800 mb-8">Admin clearance required for sector access.</p>
-          <Button onClick={() => window.location.href = '/'} className="bg-black text-white font-black uppercase tracking-widest px-8">
+      <div className="error-state">
+        <div className="error-state__card neo-brutal-card">
+          <ShieldCheck size={64} className="error-state__icon" />
+          <h2 className="error-state__title">Access Restricted</h2>
+          <p className="error-state__text">Admin clearance required for sector access.</p>
+          <Button onClick={() => window.location.href = '/'} className="dark-button">
             Return to Surface
           </Button>
         </div>
@@ -176,57 +174,57 @@ const AdminDashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-4 bg-orange-50/50">
-        <div className="w-16 h-16 border-8 border-black border-t-green-500 animate-spin shadow-neo" />
-        <p className="font-black uppercase tracking-widest text-xl italic">Synchronizing Admin Data...</p>
+      <div className="loading-state">
+        <div className="loading-state__spinner loading-state__spinner--green" />
+        <p className="loading-state__text">Synchronizing Admin Data...</p>
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 py-12 max-w-7xl space-y-10 pb-24">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 bg-white border-4 border-black p-8 shadow-neo relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-green-400 border-b-2 border-l-2 border-black -mr-16 -mt-16 rotate-45" />
-        <div className="relative z-10">
-          <h1 className="text-5xl font-black uppercase tracking-tighter italic mb-2 flex items-center gap-3">
-            <LayoutDashboard className="h-10 w-10 stroke-[3]" />
+    <div className="admin-dashboard__page container">
+      <div className="page-header">
+        <div className="corner-accent corner-accent--green" />
+        <div className="page-header__text">
+          <h1 className="admin-dashboard__title">
+            <LayoutDashboard size={40} strokeWidth={3} />
             Control
           </h1>
-          <p className="font-bold text-gray-600 uppercase tracking-widest text-xs">Promotion Management & Network Metrics</p>
+          <p className="admin-dashboard__subtitle">Promotion Management & Network Metrics</p>
         </div>
         <Button 
           onClick={() => setShowForm(true)}
           size="lg"
-          className="relative z-10 bg-black text-white hover:bg-gray-800 border-2 border-black shadow-neo px-8 font-black uppercase tracking-widest"
+          className="admin-dashboard__new-button"
         >
-          <Plus className="h-5 w-5 mr-2 stroke-[3]" />
+          <Plus size={20} strokeWidth={3} className="admin-dashboard__button-icon" />
           New Promotion
         </Button>
       </div>
 
       {error && (
-        <div className="p-4 border-4 border-black bg-red-100 text-red-600 font-black uppercase text-xs shadow-neo flex items-center gap-3">
-          <ShieldCheck className="h-5 w-5" />
+        <div className="admin-dashboard__error">
+          <ShieldCheck size={20} />
           ADMIN_ERROR: {error}
         </div>
       )}
 
       {/* Stats Cards */}
       {stats && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="admin-dashboard__summary">
           {[
-            { label: 'Inventory', value: stats.totalAds, icon: Layout, color: 'bg-blue-400' },
-            { label: 'Deployed', value: stats.activeAds, icon: Zap, color: 'bg-green-400' },
-            { label: 'Exposures', value: stats.totalImpressions, icon: Eye, color: 'bg-purple-400' },
-            { label: 'Engagements', value: stats.totalClicks, icon: MousePointer2, color: 'bg-yellow-400' }
+            { label: 'Inventory', value: stats.totalAds, icon: Layout, color: 'admin-dashboard__summary-icon-box--inventory' },
+            { label: 'Deployed', value: stats.activeAds, icon: Zap, color: 'admin-dashboard__summary-icon-box--deployed' },
+            { label: 'Exposures', value: stats.totalImpressions, icon: Eye, color: 'admin-dashboard__summary-icon-box--exposures' },
+            { label: 'Engagements', value: stats.totalClicks, icon: MousePointer2, color: 'admin-dashboard__summary-icon-box--engagements' }
           ].map((item, i) => (
-            <div key={i} className="neo-brutal-card bg-white p-6 flex items-center gap-4 group hover:-translate-rotate-1 transition-all">
-              <div className={cn("p-3 border-2 border-black shadow-neo-sm", item.color)}>
-                <item.icon className="h-6 w-6 text-black" />
+            <div key={i} className="admin-dashboard__summary-card neo-brutal-card">
+              <div className={`admin-dashboard__summary-icon-box ${item.color}`}>
+                <item.icon className="admin-dashboard__summary-icon" />
               </div>
               <div>
-                <div className="text-3xl font-black tracking-tighter">{item.value}</div>
-                <div className="text-[10px] font-black uppercase text-gray-500 tracking-widest">{item.label}</div>
+                <div className="admin-dashboard__summary-value">{item.value}</div>
+                <div className="admin-dashboard__summary-label">{item.label}</div>
               </div>
             </div>
           ))}
@@ -235,59 +233,59 @@ const AdminDashboard: React.FC = () => {
 
       {/* Ad Form Modal */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white border-4 border-black shadow-neo-lg w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="bg-yellow-400 p-4 border-b-4 border-black flex items-center justify-between text-black font-black uppercase italic tracking-tight">
-              <h2 className="text-xl">{editingAd ? 'Edit_Protocol' : 'New_Protocol'}</h2>
-              <button onClick={cancelForm} className="hover:rotate-90 transition-transform">
-                <X className="h-6 w-6 stroke-[3]" />
+        <div className="admin-dashboard__modal-overlay">
+          <div className="admin-dashboard__modal">
+            <div className="admin-dashboard__modal-header">
+              <h2 className="admin-dashboard__modal-title">{editingAd ? 'Edit_Protocol' : 'New_Protocol'}</h2>
+              <button onClick={cancelForm} className="admin-dashboard__modal-close">
+                <X size={24} strokeWidth={3} />
               </button>
             </div>
             
-            <form onSubmit={handleSubmit} className="p-8 space-y-6">
-              <div className="space-y-2">
-                <label className="font-black uppercase tracking-widest text-[10px]">Subject Title</label>
+            <form onSubmit={handleSubmit} className="admin-dashboard__modal-form">
+              <div className="admin-dashboard__field">
+                <label className="form-label">Subject Title</label>
                 <input
                   type="text"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="w-full border-2 border-black p-3 font-bold shadow-neo-sm focus:shadow-none focus:translate-x-[1px] focus:translate-y-[1px] transition-all"
+                  className="admin-dashboard__input"
                   placeholder="PROMO_DESIGNATION"
                   required
                 />
               </div>
               
-              <div className="space-y-2">
-                <label className="font-black uppercase tracking-widest text-[10px]">Asset URL (Image)</label>
+              <div className="admin-dashboard__field">
+                <label className="form-label">Asset URL (Image)</label>
                 <input
                   type="url"
                   value={formData.imageUrl}
                   onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                  className="w-full border-2 border-black p-3 font-bold shadow-neo-sm focus:shadow-none focus:translate-x-[1px] focus:translate-y-[1px] transition-all"
+                  className="admin-dashboard__input"
                   placeholder="https://intel.node/asset.jpg"
                   required
                 />
               </div>
               
-              <div className="space-y-2">
-                <label className="font-black uppercase tracking-widest text-[10px]">Destination Node (Link)</label>
+              <div className="admin-dashboard__field">
+                <label className="form-label">Destination Node (Link)</label>
                 <input
                   type="url"
                   value={formData.linkUrl}
                   onChange={(e) => setFormData({ ...formData, linkUrl: e.target.value })}
-                  className="w-full border-2 border-black p-3 font-bold shadow-neo-sm focus:shadow-none focus:translate-x-[1px] focus:translate-y-[1px] transition-all"
+                  className="admin-dashboard__input"
                   placeholder="https://target.grid/landing"
                   required
                 />
               </div>
               
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="font-black uppercase tracking-widest text-[10px]">Placement Sector</label>
+              <div className="admin-dashboard__field-row">
+                <div className="admin-dashboard__field">
+                  <label className="form-label">Placement Sector</label>
                   <select
                     value={formData.placement}
                     onChange={(e) => setFormData({ ...formData, placement: e.target.value as AdPlacement })}
-                    className="w-full border-2 border-black p-3 font-black uppercase text-xs shadow-neo-sm appearance-none bg-white"
+                    className="admin-dashboard__select"
                   >
                     <option value="banner">BANNER (TOP)</option>
                     <option value="sidebar">SIDEBAR</option>
@@ -295,28 +293,25 @@ const AdminDashboard: React.FC = () => {
                   </select>
                 </div>
                 
-                <div className="space-y-2">
-                  <label className="font-black uppercase tracking-widest text-[10px]">Status</label>
-                  <label className={cn(
-                    "flex items-center gap-3 p-3 border-2 border-black cursor-pointer transition-all shadow-neo-sm h-[50px]",
-                    formData.isActive ? "bg-green-100" : "bg-red-50"
-                  )}>
+                <div className="admin-dashboard__field">
+                  <label className="form-label">Status</label>
+                  <label className={`admin-dashboard__status-toggle ${formData.isActive ? "admin-dashboard__status-toggle-active" : "admin-dashboard__status-toggle-inactive"}`}>
                     <input
                       type="checkbox"
                       checked={formData.isActive}
                       onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                      className="h-5 w-5 border-2 border-black rounded-none appearance-none checked:bg-black transition-colors"
+                      className="admin-dashboard__status-checkbox"
                     />
-                    <span className="font-black uppercase text-xs">{formData.isActive ? 'ACTIVE' : 'OFFLINE'}</span>
+                    <span className="admin-dashboard__status-text">{formData.isActive ? 'ACTIVE' : 'OFFLINE'}</span>
                   </label>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-4 pt-4">
+              <div className="admin-dashboard__modal-actions">
                 <Button 
                   type="submit" 
                   disabled={submitting}
-                  className="bg-black text-white hover:bg-gray-800 border-2 border-black shadow-neo px-10 py-6 font-black uppercase tracking-widest"
+                  className="admin-dashboard__submit-button"
                 >
                   {submitting ? 'EXECUTING...' : editingAd ? 'UPDATE_PROTOCOL' : 'DEPLOY_PROTOCOL'}
                 </Button>
@@ -327,88 +322,85 @@ const AdminDashboard: React.FC = () => {
       )}
 
       {/* Ads List Redesign */}
-      <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <h2 className="text-2xl font-black uppercase tracking-tighter italic whitespace-nowrap">Operational Inventory</h2>
-          <div className="h-1 flex-1 bg-black" />
-          <span className="text-[10px] font-black uppercase bg-black text-white px-3 py-1 shadow-neo-sm">{ads.length} UNITS</span>
+      <div className="admin-dashboard__inventory">
+        <div className="admin-dashboard__inventory-header">
+          <h2 className="admin-dashboard__inventory-title">Operational Inventory</h2>
+          <div className="section-rule" />
+          <span className="admin-dashboard__inventory-count">{ads.length} UNITS</span>
         </div>
 
-        <div className="grid grid-cols-1 gap-6">
+        <div className="admin-dashboard__ad-list">
           {ads.length === 0 ? (
-            <div className="neo-brutal-card bg-gray-50 border-dashed border-4 border-black/10 py-24 text-center space-y-6">
-              <BarChart3 className="h-20 w-20 mx-auto text-black/10 stroke-[1]" />
+            <div className="admin-dashboard__empty neo-brutal-card">
+              <BarChart3 size={80} strokeWidth={1} className="empty-state__icon" />
               <div>
-                <p className="text-2xl font-black uppercase text-gray-400 italic">Inventory Depleted</p>
-                <p className="font-bold text-gray-400 mt-2">No active promotions detected in the grid.</p>
+                <p className="empty-state__title">Inventory Depleted</p>
+                <p className="empty-state__text">No active promotions detected in the grid.</p>
               </div>
-              <Button onClick={() => setShowForm(true)} className="bg-black text-white font-black uppercase px-10 py-4 border-2 border-black shadow-neo">
+              <Button onClick={() => setShowForm(true)} className="admin-dashboard__empty-button">
                 Establish Protocol
               </Button>
             </div>
           ) : (
             ads.map((ad) => (
-              <div key={ad.id} className="neo-brutal-card bg-white overflow-hidden flex flex-col md:flex-row group transition-all hover:-translate-y-1">
-                <div className="md:w-64 h-48 md:h-auto border-b-2 md:border-b-0 md:border-r-4 border-black relative bg-black flex items-center justify-center overflow-hidden">
+              <div key={ad.id} className="admin-dashboard__ad-card neo-brutal-card">
+                <div className="admin-dashboard__ad-preview">
                   <img 
                     src={ad.imageUrl} 
                     alt={ad.title}
-                    className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500"
+                    className="admin-dashboard__ad-image"
                   />
-                  <div className="absolute top-2 left-2 px-2 py-1 bg-black text-white border border-white/20 text-[8px] font-black uppercase">PREVIEW_NODE</div>
+                  <div className="admin-dashboard__ad-preview-label">PREVIEW_NODE</div>
                 </div>
                 
-                <div className="flex-1 p-8 flex flex-col justify-between gap-6">
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className={cn(
-                          "px-2 py-0.5 border-2 border-black text-[10px] font-black uppercase shadow-neo-sm",
-                          ad.isActive ? "bg-green-400 text-black" : "bg-red-500 text-white"
-                        )}>
+                <div className="admin-dashboard__ad-body">
+                  <div className="admin-dashboard__ad-info">
+                    <div className="admin-dashboard__ad-top">
+                      <div className="admin-dashboard__row">
+                        <div className={`admin-dashboard__status-badge ${ad.isActive ? "admin-dashboard__status-badge-active" : "admin-dashboard__status-badge-inactive"}`}>
                           {ad.isActive ? "ONLINE" : "OFFLINE"}
                         </div>
-                        <div className="px-2 py-0.5 border-2 border-black bg-purple-400 text-[10px] font-black uppercase shadow-neo-sm flex items-center gap-1">
-                          <Layout className="h-3 w-3" /> {ad.placement}
+                        <div className="admin-dashboard__placement-badge">
+                          <Layout size={12} /> {ad.placement}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <div className="flex flex-col items-end">
-                          <span className="text-[8px] font-black text-gray-400 uppercase tracking-widest">Efficiency</span>
-                          <span className="font-black text-sm">{ad.impressions > 0 ? ((ad.clicks / ad.impressions) * 100).toFixed(1) : 0}%</span>
+                      <div className="admin-dashboard__ad-metrics">
+                        <div className="admin-dashboard__ad-efficiency">
+                          <span className="admin-dashboard__efficiency-label">Efficiency</span>
+                          <span className="admin-dashboard__efficiency-value">{ad.impressions > 0 ? ((ad.clicks / ad.impressions) * 100).toFixed(1) : 0}%</span>
                         </div>
-                        <Activity className="h-4 w-4 text-gray-300" />
+                        <Activity size={16} className="admin-dashboard__efficiency-icon" />
                       </div>
                     </div>
                     
                     <div>
-                      <h3 className="text-3xl font-black uppercase tracking-tight italic group-hover:underline decoration-4 decoration-yellow-400">{ad.title}</h3>
-                      <p className="font-mono text-xs font-bold text-gray-400 mt-1 truncate max-w-md italic">{ad.linkUrl}</p>
+                      <h3 className="admin-dashboard__ad-title">{ad.title}</h3>
+                      <p className="admin-dashboard__ad-link">{ad.linkUrl}</p>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-6 pt-6 border-t-2 border-black/5">
-                    <div className="flex items-center gap-8">
-                      <div className="flex flex-col">
-                        <span className="text-[10px] font-black uppercase text-gray-400 tracking-widest">Exposures</span>
-                        <span className="font-black flex items-center gap-2 italic">
-                          <Eye className="h-4 w-4 stroke-[3]" /> {ad.impressions}
+                  <div className="admin-dashboard__ad-footer">
+                    <div className="admin-dashboard__ad-stats">
+                      <div className="admin-dashboard__ad-stat">
+                        <span className="admin-dashboard__ad-stat-label">Exposures</span>
+                        <span className="admin-dashboard__ad-stat-value">
+                          <Eye size={16} strokeWidth={3} /> {ad.impressions}
                         </span>
                       </div>
-                      <div className="flex flex-col">
-                        <span className="text-[10px] font-black uppercase text-gray-400 tracking-widest">Engagements</span>
-                        <span className="font-black flex items-center gap-2 italic">
-                          <MousePointer2 className="h-4 w-4 stroke-[3]" /> {ad.clicks}
+                      <div className="admin-dashboard__ad-stat">
+                        <span className="admin-dashboard__ad-stat-label">Engagements</span>
+                        <span className="admin-dashboard__ad-stat-value">
+                          <MousePointer2 size={16} strokeWidth={3} /> {ad.clicks}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="admin-dashboard__row">
                       <Button 
                         variant="outline" 
                         size="sm" 
                         onClick={() => handleToggleActive(ad)}
-                        className="border-2 border-black font-black uppercase text-[10px] shadow-neo-sm hover:bg-yellow-400 transition-all"
+                        className="admin-dashboard__toggle-button"
                       >
                         {ad.isActive ? 'DISABLE' : 'ACTIVATE'}
                       </Button>
@@ -416,17 +408,17 @@ const AdminDashboard: React.FC = () => {
                         variant="outline" 
                         size="sm" 
                         onClick={() => handleEdit(ad)}
-                        className="border-2 border-black font-black uppercase text-[10px] shadow-neo-sm hover:bg-blue-400 transition-all"
+                        className="admin-dashboard__edit-button"
                       >
-                        <Edit3 className="h-3 w-3 mr-1 stroke-[3]" /> EDIT
+                        <Edit3 size={12} strokeWidth={3} className="admin-dashboard__button-icon-small" /> EDIT
                       </Button>
                       <Button 
                         variant="destructive" 
                         size="sm" 
                         onClick={() => handleDelete(ad.id)}
-                        className="border-2 border-black font-black uppercase text-[10px] shadow-neo-sm transition-all"
+                        className="admin-dashboard__delete-button"
                       >
-                        <Trash2 className="h-3 w-3 mr-1 stroke-[3]" /> SCRAP
+                        <Trash2 size={12} strokeWidth={3} className="admin-dashboard__button-icon-small" /> SCRAP
                       </Button>
                     </div>
                   </div>

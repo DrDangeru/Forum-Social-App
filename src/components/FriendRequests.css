@@ -1,0 +1,105 @@
+@layer components {
+  .friend-requests__action-button {
+    display: flex;
+    align-items: center;
+  }
+
+  .friend-requests__button-icon {
+    margin-right: 0.5rem;
+  }
+
+  .friend-requests__actions {
+    display: flex;
+  }
+
+  .friend-requests__actions > * + * {
+    margin-left: 0.5rem;
+  }
+
+  .friend-requests__card {
+    width: 100%;
+  }
+
+  .friend-requests__tabs-list {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .friend-requests__count-badge {
+    padding-inline: 0.5rem;
+    padding-block: 0.125rem;
+    margin-left: 0.5rem;
+    line-height: 1rem;
+    border-radius: 9999px;
+    background-color: var(--color-primary);
+    color: var(--color-primary-contrast);
+    font-size: 0.75rem;
+  }
+
+  .friend-requests__message {
+    padding-block: 1rem;
+    text-align: center;
+  }
+
+  .friend-requests__empty {
+    padding-block: 1rem;
+    text-align: center;
+    color: var(--color-text-muted);
+  }
+
+  .friend-requests__list > * + * {
+    margin-top: 1rem;
+  }
+
+  .friend-requests__list {
+    margin-top: 0.5rem;
+  }
+
+  .friend-requests__item {
+    padding: 0.75rem;
+    border-width: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .friend-requests__user {
+    display: flex;
+    align-items: center;
+  }
+
+  .friend-requests__user > * + * {
+    margin-left: 0.75rem;
+  }
+
+  .friend-requests__name {
+    font-weight: 500;
+  }
+
+  .friend-requests__username {
+    line-height: 1.25rem;
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+  }
+
+  .friend-requests__accept-button {
+    border-color: var(--green-500);
+    color: var(--green-500);
+  }
+
+  .friend-requests__accept-button:hover {
+    background-color: var(--green-500);
+    color: var(--white);
+  }
+
+  .friend-requests__reject-button {
+    border-color: var(--red-500);
+    color: var(--red-500);
+  }
+
+  .friend-requests__reject-button:hover {
+    background-color: var(--red-500);
+    color: var(--white);
+  }
+}

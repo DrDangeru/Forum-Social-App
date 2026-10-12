@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router';
 import Navbar from './components/Navbar';
 import Register from './components/Register';
 import Login from './components/Login';
@@ -12,6 +12,7 @@ import Topics from './components/Topics';
 import FriendTopics from './components/FriendTopics';
 import TopicView from './components/TopicView';
 import './App.css';
+import './AppShell.css';
 import PhotoGalleryPage from './components/ui/PhotoGallery';
 import Home from './components/Home';
 import { UserSearch } from './components/UserSearch';
@@ -42,7 +43,7 @@ const FollowedWithAuth = () => {
   const { user, loading } = useAuth();
   
   if (loading || !user) {
-    return <div className="p-4">Loading...</div>;
+    return <div className="app-shell__loading">Loading...</div>;
   }
   
   return <Followed />;
@@ -53,9 +54,9 @@ function App() {
     <Router>
       <AuthProvider>
         <ProfileProvider>
-          <div className="min-h-screen bg-gray-50">
+          <div className="app-shell">
             <Navbar />
-            <main className="pt-16">
+            <main className="app-shell__main">
               <Routes>
                 <Route path="/register" element={<Register />} />
                 <Route path="/login" element={<Login />} />

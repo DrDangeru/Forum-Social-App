@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useAuth } from '../hooks/useAuth';
 import { useProfile } from '../hooks/useProfile';
 import { useTopics } from '../hooks/useTopics';
@@ -81,20 +81,20 @@ const Home: React.FC = () => {
   //   : null;
   
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
+    <div className="home__page container">
       <WelcomeModal 
         isOpen={showWelcomeModal} 
         onClose={() => setShowWelcomeModal(false)}
         userName={user?.firstName || user?.username || ''}
         userRegion={userRegion}
       />
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="home__layout">
         {/* Left Sidebar - Local Feed */}
-        <div className="lg:col-span-3 space-y-6">
-          <div className="neo-brutal-card p-1 bg-yellow-400">
-            <div className="bg-white p-4 border-2 border-black">
-              <h3 className="font-black uppercase tracking-tight flex items-center gap-2 mb-4">
-                <MapPin className="h-5 w-5" />
+        <div className="home__sidebar">
+          <div className="home__local-card neo-brutal-card">
+            <div className="home__local-body">
+              <h3 className="home__local-title">
+                <MapPin size={20} />
                 Local Pulse
               </h3>
               <LocalFeed />
@@ -103,49 +103,49 @@ const Home: React.FC = () => {
         </div>
         
         {/* Main Content - Followed Topics & Regional News */}
-        <div className="lg:col-span-6 space-y-8">
-          <div className="flex items-center justify-between bg-white border-4 border-black p-6 shadow-neo">
+        <div className="home__main">
+          <div className="home__header">
             <div>
-              <h2 className="text-3xl font-black uppercase tracking-tighter italic">Your Feed</h2>
-              <p className="text-sm font-bold text-gray-600">Fresh updates from your network</p>
+              <h2 className="home__title">Your Feed</h2>
+              <p className="home__subtitle">Fresh updates from your network</p>
             </div>
-            <Button size="lg" className="bg-green-500 hover:bg-green-400 text-black border-2 border-black shadow-neo-sm font-black uppercase tracking-widest px-6">
+            <Button size="lg" className="home__new-button">
               <Link to="/topics">Start Topic</Link>
             </Button>
           </div>
           
           {/* Followed Topics Section */}
-          <div className="neo-brutal-card overflow-hidden">
-            <div className="bg-purple-400 p-4 border-b-2 border-black flex items-center gap-2">
-              <Star className="h-6 w-6 text-black fill-yellow-400" />
-              <h2 className="text-xl font-black uppercase tracking-tight">Followed Topics</h2>
+          <div className="home__feed-card neo-brutal-card">
+            <div className="home__feed-header-followed">
+              <Star size={24} className="home__feed-icon-followed" />
+              <h2 className="home__feed-title">Followed Topics</h2>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="home__feed-body">
               {userTopicsLoading ? (
-                <div className="animate-pulse space-y-2">
-                  <div className="h-12 bg-gray-200 border-2 border-black" />
-                  <div className="h-12 bg-gray-200 border-2 border-black" />
+                <div className="home__skeleton-list">
+                  <div className="home__skeleton-row" />
+                  <div className="home__skeleton-row" />
                 </div>
               ) : userTopics.length > 0 ? (
-                <div className="grid gap-4">
+                <div className="home__topic-list">
                   {userTopics.slice(0, 5).map((topic) => (
                     <Link 
                       key={topic.id} 
                       to={`/topics/${topic.id}`}
-                      className="group block p-4 border-2 border-black hover:bg-yellow-50 transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none shadow-neo-sm bg-white"
+                      className="home__topic-link"
                     >
-                      <div className="flex items-start gap-4">
-                        <div className="p-2 border-2 border-black bg-orange-100 group-hover:bg-orange-200 transition-colors">
-                          <FileText className="h-5 w-5 text-black" />
+                      <div className="home__topic-row">
+                        <div className="home__topic-icon-box">
+                          <FileText size={20} className="home__icon" />
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-black text-lg uppercase tracking-tight truncate group-hover:underline decoration-2">{topic.title}</h3>
-                          <p className="text-sm font-bold text-gray-600 line-clamp-1">{topic.description}</p>
+                        <div className="home__topic-text">
+                          <h3 className="home__topic-title">{topic.title}</h3>
+                          <p className="home__topic-description">{topic.description}</p>
                         </div>
-                        <div className="flex flex-col items-end gap-1">
-                          <div className="p-1 border border-black bg-white flex items-center gap-1">
-                            <MessageSquare className="h-3 w-3" />
-                            <span className="text-[10px] font-black">12</span>
+                        <div className="home__topic-stats">
+                          <div className="home__topic-count">
+                            <MessageSquare size={12} />
+                            <span className="home__topic-count-value">12</span>
                           </div>
                         </div>
                       </div>
@@ -153,17 +153,17 @@ const Home: React.FC = () => {
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-12 border-2 border-dashed border-black bg-gray-50">
-                  <Star className="h-16 w-16 mx-auto text-gray-300 mb-4 stroke-[1.5]" />
-                  <p className="font-black uppercase tracking-tight text-gray-500 mb-4">Silence is golden, but following is better.</p>
-                  <Button variant="outline" className="font-black">
+                <div className="home__empty">
+                  <Star size={64} strokeWidth={1.5} className="home__empty-icon" />
+                  <p className="home__empty-text">Silence is golden, but following is better.</p>
+                  <Button variant="outline" className="home__empty-button">
                     <Link to="/topics">Find Something to Follow</Link>
                   </Button>
                 </div>
               )}
               
               {userTopics.length > 5 && (
-                <Link to="/topics" className="inline-block font-black uppercase text-xs hover:underline underline-offset-4 mt-2">
+                <Link to="/topics" className="home__view-all">
                   View all followed topics →
                 </Link>
               )}
@@ -171,41 +171,41 @@ const Home: React.FC = () => {
           </div>
 
           {/* Regional News Section */}
-          <div className="neo-brutal-card overflow-hidden">
-            <div className="bg-blue-400 p-4 border-b-2 border-black flex items-center gap-2">
-              <MapPin className="h-6 w-6 text-black fill-white" />
-              <h2 className="text-xl font-black uppercase tracking-tight">Regional Pulse: {region || 'Global'}</h2>
+          <div className="home__feed-card neo-brutal-card">
+            <div className="home__feed-header-regional">
+              <MapPin size={24} className="home__feed-icon-regional" />
+              <h2 className="home__feed-title">Regional Pulse: {region || 'Global'}</h2>
             </div>
-            <div className="p-6">
+            <div className="home__panel-body">
               {regionalMessage ? (
-                <div className="p-4 bg-orange-100 border-2 border-black font-bold text-sm">
+                <div className="home__region-message">
                   {regionalMessage}
                 </div>
               ) : regionalTopics.length === 0 ? (
-                <div className="text-center py-8">
-                  <p className="font-bold text-gray-500">Scanning the airwaves...</p>
+                <div className="home__scanning">
+                  <p className="home__scanning-text">Scanning the airwaves...</p>
                 </div>
               ) : (
-                <div className="grid gap-4">
+                <div className="home__topic-list">
                   {regionalTopics.map((topic) => (
                     <Link
                       key={topic.id}
                       to={`/topics/${topic.id}`}
-                      className="group block p-4 border-2 border-black bg-white hover:bg-blue-50 transition-all hover:translate-x-[2px] hover:translate-y-[2px] shadow-neo-sm"
+                      className="home__regional-link"
                     >
-                      <div className="flex items-start gap-4">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="text-[10px] font-black uppercase px-1 border border-black bg-yellow-400">Trending</span>
+                      <div className="home__topic-row">
+                        <div className="home__topic-text">
+                          <div className="home__regional-meta">
+                            <span className="home__regional-badge">Trending</span>
                             {topic.creatorUsername && (
-                              <span className="text-[10px] font-bold text-gray-500 italic">by @{topic.creatorUsername}</span>
+                              <span className="home__regional-author">by @{topic.creatorUsername}</span>
                             )}
                           </div>
-                          <h3 className="font-black text-lg uppercase tracking-tight truncate group-hover:underline decoration-2">{topic.title}</h3>
-                          <p className="text-sm font-medium text-gray-600 line-clamp-2">{topic.description}</p>
+                          <h3 className="home__regional-title">{topic.title}</h3>
+                          <p className="home__regional-description">{topic.description}</p>
                         </div>
-                        <div className="p-2 border-2 border-black bg-blue-100 group-hover:bg-blue-200 transition-colors">
-                          <MessageSquare className="h-5 w-5 text-black" />
+                        <div className="home__regional-icon-box">
+                          <MessageSquare size={20} className="home__icon" />
                         </div>
                       </div>
                     </Link>
@@ -213,7 +213,7 @@ const Home: React.FC = () => {
                 </div>
               )}
 
-              <Link to="/regional" className="inline-block font-black uppercase text-xs hover:underline underline-offset-4 mt-6">
+              <Link to="/regional" className="home__go-beyond">
                 Go beyond your region →
               </Link>
             </div>
@@ -221,44 +221,44 @@ const Home: React.FC = () => {
         </div>
 
         {/* Right Sidebar - Quick Actions */}
-        <div className="lg:col-span-3 space-y-6">
+        <div className="home__sidebar">
           <div className="neo-brutal-card">
-            <div className="bg-black text-white p-4 flex items-center gap-2">
-              <Layout className="h-5 w-5" />
-              <h2 className="font-black uppercase tracking-widest text-sm">Quick Access</h2>
+            <div className="home__quick-header">
+              <Layout size={20} />
+              <h2 className="home__quick-title">Quick Access</h2>
             </div>
-            <div className="p-4 space-y-3 bg-white">
-              <Link to={`/profile/${profile?.userId}`} className="block">
-                <Button variant="outline" className="w-full justify-start font-black uppercase text-xs border-2 border-black shadow-none hover:bg-yellow-400 hover:shadow-neo-sm transition-all">
-                  <User className="h-4 w-4 mr-3 stroke-[3]" />
+            <div className="home__quick-list">
+              <Link to={`/profile/${profile?.userId}`} className="home__quick-link">
+                <Button variant="outline" className="home__quick-button-profile">
+                  <User size={16} strokeWidth={3} className="home__quick-icon" />
                   My Command Center
                 </Button>
               </Link>
-              <Link to="/topics" className="block">
-                <Button variant="outline" className="w-full justify-start font-black uppercase text-xs border-2 border-black shadow-none hover:bg-purple-400 hover:shadow-neo-sm transition-all">
-                  <FileText className="h-4 w-4 mr-3 stroke-[3]" />
+              <Link to="/topics" className="home__quick-link">
+                <Button variant="outline" className="home__quick-button-topics">
+                  <FileText size={16} strokeWidth={3} className="home__quick-icon" />
                   Deep Dives
                 </Button>
               </Link>
-              <Link to="/friends" className="block">
-                <Button variant="outline" className="w-full justify-start font-black uppercase text-xs border-2 border-black shadow-none hover:bg-green-400 hover:shadow-neo-sm transition-all">
-                  <Users className="h-4 w-4 mr-3 stroke-[3]" />
+              <Link to="/friends" className="home__quick-link">
+                <Button variant="outline" className="home__quick-button-squad">
+                  <Users size={16} strokeWidth={3} className="home__quick-icon" />
                   The Squad
                 </Button>
               </Link>
             </div>
           </div>
 
-          <div className="neo-glass-card p-6">
-            <h3 className="font-black uppercase italic tracking-tighter text-lg mb-2">Member Since</h3>
-            <p className="text-3xl font-black">2026</p>
-            <div className="mt-4 pt-4 border-t-2 border-black/10">
-              <div className="flex justify-between items-center text-[10px] font-black uppercase text-gray-500">
+          <div className="home__stats-card neo-glass-card">
+            <h3 className="home__stats-title">Member Since</h3>
+            <p className="home__stats-value">2026</p>
+            <div className="home__stats-footer">
+              <div className="home__stats-row">
                 <span>Reputation</span>
-                <span className="text-black">High</span>
+                <span className="home__icon">High</span>
               </div>
-              <div className="w-full h-4 border-2 border-black mt-1 bg-white overflow-hidden">
-                <div className="h-full bg-green-500 w-[85%] border-r-2 border-black" />
+              <div className="home__stats-track">
+                <div className="home__stats-bar" />
               </div>
             </div>
           </div>
@@ -266,33 +266,33 @@ const Home: React.FC = () => {
       </div>
       
       {/* Your Topics Section (kept for managing owned content) */}
-      <div className="mt-16">
-        <div className="flex items-baseline gap-4 mb-8">
-          <h2 className="text-4xl font-black uppercase tracking-tighter italic">Your Archives</h2>
-          <div className="h-1 flex-1 bg-black" />
-          <Button variant="default" className="rounded-none font-black uppercase tracking-widest border-2 border-black shadow-neo">
+      <div className="home__archives">
+        <div className="home__archives-header">
+          <h2 className="home__archives-title">Your Archives</h2>
+          <div className="section-rule" />
+          <Button variant="default" className="home__archives-button">
             <Link to="/topics">Archive Topic</Link> 
           </Button>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="home__archives-grid">
           {userTopicsLoading ? (
             Array(3).fill(0).map((_, i) => (
-              <div key={i} className="h-32 neo-brutal-card animate-pulse bg-gray-100" />
+              <div key={i} className="home__archive-skeleton neo-brutal-card" />
             ))
           ) : userTopics.length > 0 ? (
             userTopics.map(topic => (
-              <div key={topic.id} className="neo-brutal-card group bg-white hover:-translate-rotate-1 transition-all">
-                <div className="p-6">
-                  <Link to={`/topics/${topic.id}`} className="block space-y-3">
-                    <div className="flex justify-between items-start">
-                      <FileText className="h-8 w-8 text-black stroke-[2.5]" />
-                      <span className="text-[10px] font-black uppercase px-2 py-1 bg-black text-white">Topic ID: {topic.id}</span>
+              <div key={topic.id} className="home__archive-card neo-brutal-card">
+                <div className="home__panel-body">
+                  <Link to={`/topics/${topic.id}`} className="home__archive-link">
+                    <div className="home__archive-top">
+                      <FileText size={32} strokeWidth={2.5} className="home__icon" />
+                      <span className="home__archive-id">Topic ID: {topic.id}</span>
                     </div>
-                    <h3 className="text-xl font-black uppercase tracking-tight group-hover:underline decoration-4">
+                    <h3 className="home__archive-title">
                       {topic.title}
                     </h3>
-                    <p className="text-sm font-bold text-gray-600 line-clamp-2 italic">
+                    <p className="home__archive-description">
                       "{topic.description}"
                     </p>
                   </Link>
@@ -300,9 +300,9 @@ const Home: React.FC = () => {
               </div>
             ))
           ) : (
-            <div className="col-span-full py-16 neo-brutal-card bg-gray-50 flex flex-col items-center justify-center border-dashed border-4 border-black/20">
-              <p className="text-2xl font-black uppercase text-gray-400">Empty Archives</p>
-              <p className="font-bold text-gray-500 mt-2">Start a legacy today.</p>
+            <div className="home__archives-empty neo-brutal-card">
+              <p className="home__archives-empty-title">Empty Archives</p>
+              <p className="home__archives-empty-text">Start a legacy today.</p>
             </div>
           )}
         </div>

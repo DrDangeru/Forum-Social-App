@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { ChevronDown, ChevronUp, FileText, Plus } from 'lucide-react';
 import { useTopics } from '../hooks/useTopics';
 import { useDropdownAutoClose } from '../hooks/useDropdownAutoClose';
 
+import './TopicsDropdown.css';
 export const TopicsDropdown: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -21,70 +22,58 @@ export const TopicsDropdown: React.FC = () => {
   useDropdownAutoClose(containerRef, isOpen, () => setIsOpen(false));
 
   return (
-    <div className="relative" ref={containerRef}>
+    <div className="topics-dropdown__root" ref={containerRef}>
       <button
         onClick={toggleDropdown}
-        className="flex items-center space-x-1 text-sm font-bold hover:bg-black/5 
-        px-3 py-1 border-2 border-transparent hover:border-black transition-all"
+        className="topics-dropdown__trigger"
       >
         <span>Topics</span>
-        {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
       </button>
       
       {isOpen && (
         <div
-          className={
-            "absolute right-0 mt-2 w-64 bg-white rounded-md shadow-lg z-50 py-2 " +
-            "border border-gray-200"
-          }
+          className="topics-dropdown__menu"
           style={{ marginRight: '0.5rem' }}
           onMouseLeave={() => setIsOpen(false)}
         >
-          <div className="px-2 py-2 border-b border-gray-200">
+          <div className="topics-dropdown__action-section">
             <Link
               to="/topics/new"
-              className={
-                "block px-2 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded " +
-                "flex items-center"
-              }
+              className="topics-dropdown__action-link"
               onClick={() => setIsOpen(false)}
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus size={16} className="topics-dropdown__item-icon" />
               <span>New Topic</span>
             </Link>
           </div>
 
-          <div className="px-4 py-2 border-b border-gray-200 flex justify-between items-center">
-            <h3 className="font-medium text-sm">Your Topics</h3>
+          <div className="topics-dropdown__section-header">
+            <h3 className="topics-dropdown__section-title">Your Topics</h3>
             <div />
           </div>
           
           {userTopicsLoading ? (
-            <div className="px-4 py-2 text-sm text-gray-500">Loading...</div>
+            <div className="topics-dropdown__message">Loading...</div>
           ) : userTopicsError ? (
-            <div className="px-4 py-2 text-sm text-red-500">{userTopicsError}</div>
+            <div className="topics-dropdown__error">{userTopicsError}</div>
           ) : userTopics.length > 0 ? (
-            <div className="max-h-60 overflow-y-auto">
+            <div className="topics-dropdown__list">
               {userTopics.slice(0, 5).map(topic => (
                 <Link
                   key={topic.id}
                   to={`/topics/${topic.id}`}
-                  className={
-                    "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 " +
-                    "flex items-center"
-                  }
+                  className="topics-dropdown__item"
                   onClick={() => setIsOpen(false)}
                 >
-                  <FileText className="h-4 w-4 mr-2" />
-                  <span className="truncate">{topic.title}</span>
+                  <FileText size={16} className="topics-dropdown__item-icon" />
+                  <span className="topics-dropdown__item-text">{topic.title}</span>
                 </Link>
               ))}
               {userTopics.length > 5 && (
                 <Link
                   to="/topics"
-                  className={
-                    "block px-4 py-2 text-xs text-blue-600 hover:bg-gray-100 text-center"
-                  }
+                  className="topics-dropdown__more-link"
                   onClick={() => setIsOpen(false)}
                 >
                   View all ({userTopics.length})
@@ -92,39 +81,34 @@ export const TopicsDropdown: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="px-4 py-2 text-sm text-gray-500">No topics yet</div>
+            <div className="topics-dropdown__message">No topics yet</div>
           )}
           
-          <div className="px-4 py-2 border-t border-b border-gray-200">
-            <h3 className="font-medium text-sm">Friend Topics</h3>
+          <div className="topics-dropdown__friends-section-header">
+            <h3 className="topics-dropdown__section-title">Friend Topics</h3>
           </div>
           
           {friendTopicsLoading ? (
-            <div className="px-4 py-2 text-sm text-gray-500">Loading...</div>
+            <div className="topics-dropdown__message">Loading...</div>
           ) : friendTopicsError ? (
-            <div className="px-4 py-2 text-sm text-red-500">{friendTopicsError}</div>
+            <div className="topics-dropdown__error">{friendTopicsError}</div>
           ) : friendTopics.length > 0 ? (
-            <div className="max-h-60 overflow-y-auto">
+            <div className="topics-dropdown__list">
               {friendTopics.slice(0, 5).map(topic => (
                 <Link
                   key={topic.id}
                   to={`/topics/${topic.id}`}
-                  className={
-                    "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 " +
-                    "flex items-center"
-                  }
+                  className="topics-dropdown__item"
                   onClick={() => setIsOpen(false)}
                 >
-                  <FileText className="h-4 w-4 mr-2" />
-                  <span className="truncate">{topic.title}</span>
+                  <FileText size={16} className="topics-dropdown__item-icon" />
+                  <span className="topics-dropdown__item-text">{topic.title}</span>
                 </Link>
               ))}
               {friendTopics.length > 5 && (
                 <Link
                   to="/friend-topics"
-                  className={
-                    "block px-4 py-2 text-xs text-blue-600 hover:bg-gray-100 text-center"
-                  }
+                  className="topics-dropdown__more-link"
                   onClick={() => setIsOpen(false)}
                 >
                   View all ({friendTopics.length})
@@ -132,7 +116,7 @@ export const TopicsDropdown: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="px-4 py-2 text-sm text-gray-500">No friend topics yet</div>
+            <div className="topics-dropdown__message">No friend topics yet</div>
           )}
         </div>
       )}

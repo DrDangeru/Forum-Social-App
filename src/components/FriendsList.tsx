@@ -7,6 +7,7 @@ import type { FriendItemProps, FriendsListProps } from '../types/clientTypes';
 import { getInitials } from '../lib/utils';
 import { UserX } from 'lucide-react';
 
+import './FriendsList.css';
 const FriendsList: React.FC<FriendsListProps> = ({ 
   profileId,
   isOwner = false
@@ -23,15 +24,15 @@ const FriendsList: React.FC<FriendsListProps> = ({
   }, [profileId, refreshFriends]);
 
   if (isLoading) {
-    return <div className="text-center py-4">Loading friends...</div>;
+    return <div className="friends-list__message">Loading friends...</div>;
   }
 
   if (error) {
-    return <div className="text-red-500 text-center py-4">{error}</div>;
+    return <div className="friends-list__error">{error}</div>;
   }
 
   return (
-    <Card className="w-full">
+    <Card className="friends-list__card">
       <CardHeader>
         <CardTitle>
           {profileId ? "User's Friends" : "Friends"}
@@ -39,9 +40,9 @@ const FriendsList: React.FC<FriendsListProps> = ({
       </CardHeader>
       <CardContent>
         {friends.length === 0 ? (
-          <p className="text-muted-foreground text-center">No friends yet</p>
+          <p className="friends-list__empty">No friends yet</p>
         ) : (
-          <div className="space-y-4">
+          <div className="friends-list__list">
             {friends.map((friend) => (
               <FriendItem
                 key={friend.userId}
@@ -59,8 +60,8 @@ const FriendsList: React.FC<FriendsListProps> = ({
 
 const FriendItem: React.FC<FriendItemProps> = ({ friend, isOwner, onRemove }) => {
   return (
-    <div className="flex items-center justify-between p-3 rounded-lg border">
-      <div className="flex items-center space-x-3">
+    <div className="friends-list__item">
+      <div className="friends-list__info">
         <Avatar>
           {friend.avatarUrl ? (
             <AvatarImage src={friend.avatarUrl} alt={`${friend.firstName} ${friend.lastName}`} />
@@ -70,8 +71,8 @@ const FriendItem: React.FC<FriendItemProps> = ({ friend, isOwner, onRemove }) =>
           )}
         </Avatar>
         <div>
-          <p className="font-medium">{friend.firstName} {friend.lastName}</p>
-          <p className="text-sm text-muted-foreground">@{friend.username}</p>
+          <p className="friends-list__name">{friend.firstName} {friend.lastName}</p>
+          <p className="friends-list__username">@{friend.username}</p>
         </div>
       </div>
       
@@ -80,9 +81,9 @@ const FriendItem: React.FC<FriendItemProps> = ({ friend, isOwner, onRemove }) =>
           onClick={onRemove}
           variant="outline" 
           size="sm"
-          className="text-red-500 hover:text-red-700 border-red-300 hover:bg-red-50"
+          className="friends-list__remove-button"
         >
-          <UserX size={16} className="mr-1" />
+          <UserX size={16} className="friends-list__button-icon" />
           Remove
         </Button>
       )}

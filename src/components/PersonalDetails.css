@@ -1,0 +1,1185 @@
+@layer components {
+  .personal-details__page {
+    margin-inline: auto;
+    padding-block: 3rem;
+    padding-inline: 1rem;
+    padding-bottom: 8rem;
+    max-width: 64rem;
+  }
+
+  .personal-details__page > * + * {
+    margin-top: 3rem;
+  }
+
+  .personal-details__card {
+    background-color: var(--white);
+    overflow: hidden;
+  }
+
+  .personal-details__card-header {
+    padding: 1.5rem;
+    border-color: var(--black);
+    border-bottom-width: 4px;
+    background-color: var(--black);
+    color: var(--white);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .personal-details__card-header {
+      flex-direction: row;
+      align-items: center;
+    }
+  }
+
+  .personal-details__title {
+    line-height: 2.5rem;
+    font-size: 2.25rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.05em;
+    font-style: italic;
+  }
+
+  .personal-details__subtitle {
+    margin-top: 0.25rem;
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--gray-400);
+  }
+
+  .personal-details__header-controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .personal-details__edit-actions {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .personal-details__edit-button {
+    border-width: 2px;
+    border-color: var(--black);
+    line-height: 1rem;
+    background-color: var(--yellow-400);
+    color: var(--black);
+    box-shadow: var(--shadow-neo-sm);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+  }
+
+  .personal-details__edit-button:hover {
+    background-color: var(--yellow-300);
+  }
+
+  .personal-details__button-icon {
+    margin-right: 0.5rem;
+  }
+
+  .personal-details__save-button {
+    border-width: 2px;
+    border-color: var(--black);
+    line-height: 1rem;
+    background-color: var(--green-500);
+    color: var(--black);
+    box-shadow: var(--shadow-neo-sm);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+  }
+
+  .personal-details__save-button:hover {
+    background-color: var(--green-400);
+  }
+
+  .personal-details__cancel-button {
+    border-width: 2px;
+    border-color: var(--black);
+    line-height: 1rem;
+    box-shadow: var(--shadow-neo-sm);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+  }
+
+  .personal-details__body {
+    padding: 2rem;
+  }
+
+  .personal-details__body > * + * {
+    margin-top: 3rem;
+  }
+
+  .personal-details__profile {
+    border-color: color-mix(in srgb, var(--black) 5%, transparent);
+    padding-bottom: 3rem;
+    border-bottom-width: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .personal-details__profile {
+      flex-direction: row;
+    }
+  }
+
+  .personal-details__avatar-wrap {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .personal-details__avatar-frame {
+    border-width: 4px;
+    border-color: var(--black);
+    padding: 0.25rem;
+    transition-property: transform, translate, rotate, scale;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    box-shadow: var(--shadow-neo);
+    background-color: var(--white);
+  }
+
+  .personal-details__avatar-frame:hover {
+    rotate: 3deg;
+  }
+
+  .personal-details__avatar {
+    border-width: 2px;
+    border-color: var(--black);
+    height: 10rem;
+    width: 10rem;
+  }
+
+  .personal-details__avatar-image {
+    object-fit: cover;
+  }
+
+  .personal-details__avatar-fallback {
+    line-height: 2.5rem;
+    background-color: var(--orange-400);
+    font-weight: 900;
+    font-size: 2.25rem;
+  }
+
+  .personal-details__avatar-upload {
+    padding: 0.75rem;
+    border-width: 2px;
+    border-color: var(--black);
+    transition: var(--transition-all);
+    position: absolute;
+    bottom: -1rem;
+    right: -1rem;
+    background-color: var(--yellow-400);
+    box-shadow: var(--shadow-neo-sm);
+  }
+
+  .personal-details__avatar-upload:hover {
+    box-shadow: none;
+    translate: 1px 1px;
+  }
+
+  .personal-details__file-input {
+    display: none;
+  }
+
+  .personal-details__identity {
+    flex: 1 1 0%;
+    text-align: center;
+  }
+
+  .personal-details__identity > * + * {
+    margin-top: 1rem;
+  }
+
+  @media (min-width: 768px) {
+    .personal-details__identity {
+      text-align: left;
+    }
+  }
+
+  .personal-details__name-block > * + * {
+    margin-top: 0.25rem;
+  }
+
+  .personal-details__caption {
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    letter-spacing: 0.1em;
+  }
+
+  .personal-details__full-name {
+    font-size: 3rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.05em;
+    font-style: italic;
+    line-height: 1;
+  }
+
+  .personal-details__username {
+    line-height: 1.75rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--purple-600);
+    font-style: italic;
+  }
+
+  .personal-details__bio-wrap {
+    position: relative;
+    max-width: 42rem;
+  }
+
+  .personal-details__field > * + * {
+    margin-top: 0.5rem;
+  }
+
+  .personal-details__bio-input {
+    font-weight: 700;
+    height: 3rem;
+  }
+
+  .personal-details__bio {
+    border-width: 4px;
+    border-color: var(--black);
+    padding: 1rem;
+    background-color: var(--orange-50);
+    box-shadow: var(--shadow-neo-sm);
+    position: relative;
+  }
+
+  .personal-details__bio-label {
+    border-width: 2px;
+    border-color: var(--black);
+    padding-inline: 0.5rem;
+    padding-block: 0.125rem;
+    position: absolute;
+    top: -0.75rem;
+    left: -0.75rem;
+    background-color: var(--white);
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+
+  .personal-details__bio-text {
+    font-weight: 700;
+    color: var(--gray-800);
+    font-style: italic;
+    line-height: 1.25;
+  }
+
+  .personal-details__sections {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 3rem;
+  }
+
+  @media (min-width: 768px) {
+    .personal-details__sections {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .personal-details__section-card {
+    background-color: var(--white);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .personal-details__section-header {
+    padding: 1rem;
+    border-color: var(--black);
+    border-bottom-width: 2px;
+    background-color: var(--yellow-400);
+  }
+
+  .personal-details__section-title {
+    line-height: 1.75rem;
+    font-size: 1.25rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.025em;
+    font-style: italic;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--black);
+  }
+
+  .personal-details__section-body {
+    padding: 1.5rem;
+    flex: 1 1 0%;
+  }
+
+  .personal-details__section-body > * + * {
+    margin-top: 1.5rem;
+  }
+
+  .personal-details__stack > * + * {
+    margin-top: 1rem;
+  }
+
+  .personal-details__row-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .personal-details__field-label {
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+
+  .personal-details__field-label-accent {
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--blue-600);
+  }
+
+  .personal-details__select-control {
+    border-width: 2px;
+    border-color: var(--black);
+    line-height: 1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+  }
+
+  .personal-details__info-row {
+    border-color: color-mix(in srgb, var(--black) 5%, transparent);
+    border-bottom-width: 2px;
+    padding-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .personal-details__info-row:last-child {
+    border-width: 0px;
+  }
+
+  .personal-details__inline-group {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .personal-details__info-icon-box {
+    padding: 0.25rem;
+    border-width: 1px;
+    border-color: var(--black);
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    background-color: var(--gray-50);
+  }
+
+  .personal-details__info-row:hover .personal-details__info-icon-box {
+    background-color: var(--yellow-400);
+  }
+
+  .personal-details__info-icon {
+    height: 0.75rem;
+    width: 0.75rem;
+  }
+
+  .personal-details__info-value {
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.025em;
+  }
+
+  .personal-details__work-header {
+    padding: 1rem;
+    border-color: var(--black);
+    border-bottom-width: 2px;
+    background-color: var(--purple-400);
+  }
+
+  .personal-details__work-body {
+    padding: 1.5rem;
+    flex: 1 1 0%;
+    background-color: color-mix(in srgb, var(--gray-50) 30%, transparent);
+  }
+
+  .personal-details__work-body > * + * {
+    margin-top: 1.5rem;
+  }
+
+  .personal-details__work-view > * + * {
+    margin-top: 1.5rem;
+  }
+
+  .personal-details__work-view {
+    padding-block: 1rem;
+  }
+
+  .personal-details__work-icon-box {
+    padding: 1.5rem;
+    border-width: 4px;
+    border-color: var(--black);
+    text-align: center;
+    border-style: dashed;
+    background-color: var(--white);
+  }
+
+  .personal-details__work-icon-box > * + * {
+    margin-top: 0.5rem;
+  }
+
+  .personal-details__work-icon {
+    margin-inline: auto;
+    color: color-mix(in srgb, var(--black) 20%, transparent);
+  }
+
+  .personal-details__work-label {
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--gray-400);
+  }
+
+  .personal-details__work-role {
+    line-height: 2rem;
+    font-size: 1.5rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.025em;
+    font-style: italic;
+  }
+
+  .personal-details__work-company {
+    padding-top: 0.5rem;
+  }
+
+  .personal-details__work-company-value {
+    font-weight: 700;
+    color: var(--gray-600);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .personal-details__hobbies-header {
+    padding: 1rem;
+    border-color: var(--black);
+    border-bottom-width: 2px;
+    background-color: var(--green-400);
+  }
+
+  .personal-details__hobbies-body {
+    padding: 1.5rem;
+    flex: 1 1 0%;
+  }
+
+  .personal-details__hobbies-input {
+    min-height: 100px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .personal-details__hobby-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .personal-details__hobby-chip {
+    border-width: 2px;
+    border-color: var(--black);
+    padding-inline: 1rem;
+    padding-block: 0.5rem;
+    line-height: 1rem;
+    background-color: var(--purple-100);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    box-shadow: var(--shadow-neo-sm);
+  }
+
+  .personal-details__empty-note {
+    padding-block: 1rem;
+    line-height: 1.25rem;
+    font-weight: 700;
+    font-style: italic;
+    color: var(--gray-400);
+    font-size: 0.875rem;
+  }
+
+  .personal-details__pets-header {
+    padding: 1rem;
+    border-color: var(--black);
+    border-bottom-width: 2px;
+    background-color: var(--orange-400);
+  }
+
+  .personal-details__pets-body {
+    padding: 1.5rem;
+    flex: 1 1 0%;
+    background-color: color-mix(in srgb, var(--orange-50) 20%, transparent);
+  }
+
+  .personal-details__pet-form-row {
+    padding: 0.75rem;
+    border-width: 2px;
+    border-color: var(--black);
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+    background-color: var(--white);
+    box-shadow: var(--shadow-neo-sm);
+  }
+
+  .personal-details__pet-field > * + * {
+    margin-top: 0.25rem;
+  }
+
+  .personal-details__pet-field {
+    flex: 1 1 0%;
+  }
+
+  .personal-details__pet-label {
+    font-size: 8px;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+
+  .personal-details__pet-input {
+    line-height: 1rem;
+    height: 2rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .personal-details__pet-remove:hover {
+    color: var(--red-600);
+  }
+
+  .personal-details__pet-add {
+    border-width: 2px;
+    border-color: var(--black);
+    line-height: 1rem;
+    width: 100%;
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    box-shadow: var(--shadow-neo-sm);
+  }
+
+  .personal-details__pet-add:hover {
+    background-color: var(--orange-100);
+  }
+
+  .personal-details__pet-list > * + * {
+    margin-top: 0.75rem;
+  }
+
+  .personal-details__pet-card {
+    padding: 0.75rem;
+    border-width: 2px;
+    border-color: var(--black);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background-color: var(--white);
+    box-shadow: var(--shadow-neo-sm);
+  }
+
+  .personal-details__pet-icon-box {
+    padding: 0.5rem;
+    border-width: 2px;
+    border-color: var(--black);
+    transition-property: transform, translate, rotate, scale;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    background-color: var(--orange-100);
+  }
+
+  .personal-details__pet-card:hover .personal-details__pet-icon-box {
+    rotate: 12deg;
+  }
+
+  .personal-details__pet-name {
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.875rem;
+    line-height: 1;
+  }
+
+  .personal-details__pet-type {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--gray-400);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .personal-details__gallery-header {
+    padding: 1rem;
+    border-color: var(--black);
+    border-bottom-width: 4px;
+    background-color: var(--black);
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .personal-details__gallery-title {
+    line-height: 1.75rem;
+    font-size: 1.25rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-style: italic;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .personal-details__gallery-add {
+    border-width: 2px;
+    border-color: var(--black);
+    padding-inline: 1rem;
+    background-color: var(--yellow-400);
+    color: var(--black);
+    box-shadow: var(--shadow-neo-sm);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 10px;
+  }
+
+  .personal-details__gallery-add:hover {
+    background-color: var(--yellow-300);
+  }
+
+  .personal-details__gallery-body {
+    padding: 2rem;
+  }
+
+  .personal-details__gallery-empty {
+    border-width: 4px;
+    border-color: color-mix(in srgb, var(--black) 10%, transparent);
+    padding-block: 5rem;
+    text-align: center;
+    border-style: dashed;
+    background-color: var(--gray-50);
+  }
+
+  .personal-details__gallery-empty-icon {
+    margin-inline: auto;
+    margin-bottom: 1rem;
+    color: color-mix(in srgb, var(--black) 10%, transparent);
+  }
+
+  .personal-details__gallery-empty-text {
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    font-style: italic;
+  }
+
+  .personal-details__gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .personal-details__gallery-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .personal-details__gallery-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .personal-details__gallery-item {
+    transition: var(--transition-all);
+    background-color: var(--white);
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .personal-details__gallery-image {
+    transition: var(--transition-all);
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition-duration: 500ms;
+  }
+
+  .personal-details__gallery-item:hover .personal-details__gallery-image {
+    scale: 1.1;
+  }
+
+  .personal-details__gallery-overlay {
+    transition: opacity var(--duration-fast) var(--ease-standard);
+    position: absolute;
+    inset: 0;
+    background-color: color-mix(in srgb, var(--black) 60%, transparent);
+    opacity: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .personal-details__gallery-item:hover .personal-details__gallery-overlay {
+    opacity: 1;
+  }
+
+  .personal-details__gallery-delete {
+    border-width: 2px;
+    border-color: var(--black);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 10px;
+    box-shadow: var(--shadow-neo-sm);
+  }
+
+  .personal-details__gallery-tag {
+    border-width: 1px;
+    border-color: color-mix(in srgb, var(--white) 20%, transparent);
+    padding-inline: 0.375rem;
+    padding-block: 0.125rem;
+    position: absolute;
+    bottom: 0.5rem;
+    right: 0.5rem;
+    background-color: var(--black);
+    color: var(--white);
+    font-size: 6px;
+    font-family: var(--font-mono);
+  }
+
+  .personal-details__security {
+    border-color: var(--black);
+    padding-top: 3rem;
+    border-top-width: 8px;
+  }
+
+  .personal-details__security-header {
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .personal-details__security-title {
+    line-height: 2.25rem;
+    font-size: 1.875rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.05em;
+    font-style: italic;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .personal-details__accent-icon {
+    color: var(--blue-600);
+  }
+
+  .personal-details__security-error {
+    padding: 1rem;
+    border-width: 4px;
+    border-color: var(--black);
+    margin-bottom: 2rem;
+    line-height: 1rem;
+    background-color: var(--red-100);
+    color: var(--red-600);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    box-shadow: var(--shadow-neo);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .personal-details__security-layout {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .personal-details__security-layout {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .personal-details__lock-column {
+      grid-column: span 7 / span 7;
+    }
+  }
+
+  .personal-details__lock-card {
+    background-color: var(--white);
+    overflow: hidden;
+    height: 100%;
+  }
+
+  .personal-details__lock-card-header {
+    padding: 1rem;
+    border-color: var(--black);
+    border-bottom-width: 4px;
+    background-color: var(--blue-400);
+  }
+
+  .personal-details__lock-card-title {
+    line-height: 1.75rem;
+    font-size: 1.25rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.025em;
+    font-style: italic;
+  }
+
+  .personal-details__lock-body {
+    padding: 2rem;
+  }
+
+  .personal-details__lock-body > * + * {
+    margin-top: 2rem;
+  }
+
+  .personal-details__ip-grid {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .personal-details__ip-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .personal-details__ip-box {
+    padding: 1rem;
+    border-width: 2px;
+    border-color: var(--black);
+    background-color: color-mix(in srgb, var(--orange-50) 50%, transparent);
+    box-shadow: var(--shadow-neo-sm);
+  }
+
+  .personal-details__ip-label {
+    margin-bottom: 0.25rem;
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    letter-spacing: 0.1em;
+    display: block;
+  }
+
+  .personal-details__ip-value-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .personal-details__ip-value {
+    font-family: var(--font-mono);
+    font-weight: 700;
+  }
+
+  .personal-details__ip-box-allowed {
+    padding: 1rem;
+    border-width: 2px;
+    border-color: var(--black);
+    background-color: var(--green-50);
+    box-shadow: var(--shadow-neo-sm);
+  }
+
+  .personal-details__ip-icon-allowed {
+    color: var(--green-600);
+  }
+
+  .personal-details__lock-toggle-card {
+    padding: 1.5rem;
+    border-width: 2px;
+    border-color: var(--black);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    background-color: color-mix(in srgb, var(--white) 80%, transparent);
+  }
+
+  @media (min-width: 640px) {
+    .personal-details__lock-toggle-card {
+      flex-direction: row;
+    }
+  }
+
+  .personal-details__lock-toggle-info > * + * {
+    margin-top: 0.25rem;
+  }
+
+  .personal-details__lock-toggle-info {
+    text-align: center;
+  }
+
+  @media (min-width: 640px) {
+    .personal-details__lock-toggle-info {
+      text-align: left;
+    }
+  }
+
+  .personal-details__lock-toggle-title {
+    line-height: 1rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+  }
+
+  .personal-details__lock-toggle-text {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--gray-500);
+    text-transform: uppercase;
+    font-style: italic;
+  }
+
+  .personal-details__lock-toggle-button {
+    border-width: 2px;
+    border-color: var(--black);
+    padding-inline: 1.5rem;
+    padding-block: 1rem;
+    transition: var(--transition-all);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    box-shadow: var(--shadow-neo-sm);
+  }
+
+  .personal-details__lock-toggle-disable {
+    background-color: var(--red-500);
+    color: var(--white);
+  }
+
+  .personal-details__lock-toggle-disable:hover {
+    background-color: var(--red-400);
+  }
+
+  .personal-details__lock-toggle-enable {
+    background-color: var(--green-500);
+    color: var(--black);
+  }
+
+  .personal-details__lock-toggle-enable:hover {
+    background-color: var(--green-400);
+  }
+
+  .personal-details__warning {
+    padding: 1rem;
+    border-width: 2px;
+    border-color: var(--black);
+    background-color: var(--yellow-50);
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .personal-details__warning-icon {
+    margin-top: 0.125rem;
+    color: var(--yellow-700);
+    flex-shrink: 0;
+  }
+
+  .personal-details__warning-text {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--yellow-800);
+    line-height: 1.25;
+  }
+
+  @media (min-width: 1024px) {
+    .personal-details__history-column {
+      grid-column: span 5 / span 5;
+    }
+  }
+
+  .personal-details__history-card {
+    background-color: var(--white);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .personal-details__history-header {
+    padding: 1rem;
+    border-color: var(--black);
+    border-bottom-width: 4px;
+    background-color: var(--purple-400);
+  }
+
+  .personal-details__history-title {
+    line-height: 1.75rem;
+    font-size: 1.25rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.025em;
+    font-style: italic;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .personal-details__history-list {
+    padding: 1rem;
+    flex: 1 1 0%;
+    overflow-y: auto;
+    max-height: 400px;
+    background-color: color-mix(in srgb, var(--gray-50) 50%, transparent);
+  }
+
+  .personal-details__history-list > * + * {
+    margin-top: 0.75rem;
+  }
+
+  .personal-details__history-empty {
+    padding-block: 3rem;
+    font-weight: 700;
+    color: var(--gray-400);
+    text-transform: uppercase;
+    font-style: italic;
+    font-size: 10px;
+    text-align: center;
+  }
+
+  .personal-details__history-entry {
+    padding: 0.75rem;
+    border-width: 2px;
+    border-color: var(--black);
+    transition: var(--transition-all);
+    box-shadow: var(--shadow-neo-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .personal-details__history-entry:hover {
+    background-color: var(--white);
+  }
+
+  .personal-details__history-entry-current {
+    border-color: var(--green-500);
+    border-left-width: 4px;
+    background-color: var(--white);
+  }
+
+  .personal-details__history-entry-past {
+    background-color: var(--white);
+  }
+
+  .personal-details__history-icon-box {
+    padding: 0.375rem;
+    border-width: 1px;
+    border-color: var(--black);
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    background-color: var(--gray-100);
+    box-shadow: var(--shadow-neo-sm);
+  }
+
+  :hover .personal-details__history-icon-box {
+    background-color: var(--yellow-400);
+  }
+
+  .personal-details__history-info {
+    min-width: 0;
+  }
+
+  .personal-details__history-device {
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .personal-details__history-ip {
+    font-family: var(--font-mono);
+    font-size: 8px;
+    font-weight: 700;
+    color: var(--gray-400);
+  }
+
+  .personal-details__history-time {
+    text-align: right;
+  }
+
+  .personal-details__history-time-label {
+    font-size: 8px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--gray-400);
+  }
+
+  .personal-details__history-date {
+    font-size: 8px;
+    font-weight: 700;
+    color: var(--gray-800);
+  }
+
+  .personal-details__history-clock {
+    font-size: 8px;
+    font-weight: 700;
+    color: var(--gray-800);
+    line-height: 1;
+  }
+
+  .personal-details__history-footer {
+    padding: 0.75rem;
+    background-color: var(--black);
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .personal-details__history-footer-text {
+    font-size: 8px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-style: italic;
+  }
+
+  .personal-details__history-footer-icon {
+    fill: var(--yellow-400);
+    color: var(--yellow-400);
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+}

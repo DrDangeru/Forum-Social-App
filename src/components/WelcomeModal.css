@@ -1,0 +1,266 @@
+@layer components {
+  .welcome-modal__overlay {
+    position: fixed;
+    inset: 0;
+    background-color: color-mix(in srgb, var(--black) 60%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+
+  .welcome-modal__dialog {
+    border-width: 4px;
+    border-color: var(--black);
+    margin-inline: 1rem;
+    background-color: var(--white);
+    box-shadow: var(--shadow-neo);
+    width: 100%;
+    max-width: 28rem;
+  }
+
+  .welcome-modal__header {
+    border-color: var(--black);
+    padding: 1rem;
+    border-bottom-width: 4px;
+    background-color: var(--yellow-400);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .welcome-modal__title {
+    line-height: 1.75rem;
+    font-size: 1.125rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.025em;
+  }
+
+  .welcome-modal__close-button {
+    padding: 0.25rem;
+    border-width: 2px;
+    border-color: var(--black);
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    background-color: var(--white);
+  }
+
+  .welcome-modal__close-button:hover {
+    background-color: var(--red-400);
+  }
+
+  .welcome-modal__body {
+    padding: 1.25rem;
+  }
+
+  .welcome-modal__body > * + * {
+    margin-top: 0.75rem;
+  }
+
+  .welcome-modal__region-box {
+    padding: 1rem;
+    border-width: 2px;
+    border-color: var(--black);
+    background-color: var(--blue-50);
+  }
+
+  .welcome-modal__region-box > * + * {
+    margin-top: 0.5rem;
+  }
+
+  .welcome-modal__region-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .welcome-modal__region-icon {
+    color: var(--blue-600);
+  }
+
+  .welcome-modal__region-title {
+    line-height: 1rem;
+    font-size: 0.75rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--blue-700);
+  }
+
+  .welcome-modal__region-hint {
+    line-height: 1rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--gray-500);
+  }
+
+  .welcome-modal__region-form {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .welcome-modal__region-input {
+    border-width: 2px;
+    border-color: var(--black);
+    padding-inline: 0.75rem;
+    padding-block: 0.5rem;
+    line-height: 1.25rem;
+    flex: 1 1 0%;
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.875rem;
+  }
+
+  .welcome-modal__region-submit {
+    border-width: 2px;
+    border-color: var(--black);
+    padding-inline: 1rem;
+    padding-block: 0.5rem;
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    line-height: 1rem;
+    background-color: var(--blue-500);
+    color: var(--white);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+  }
+
+  .welcome-modal__region-submit:hover {
+    background-color: var(--blue-400);
+  }
+
+  .welcome-modal__region-submit:disabled {
+    opacity: 0.5;
+  }
+
+  .welcome-modal__region-error {
+    line-height: 1rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--red-600);
+  }
+
+  .welcome-modal__browse-label {
+    margin-bottom: 1rem;
+    line-height: 1rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--gray-500);
+  }
+
+  .welcome-modal__option-followed {
+    padding: 1rem;
+    border-width: 2px;
+    border-color: var(--black);
+    transition: var(--transition-all);
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background-color: var(--white);
+    box-shadow: var(--shadow-neo-sm);
+    text-align: left;
+  }
+
+  .welcome-modal__option-followed:hover {
+    background-color: var(--purple-100);
+    box-shadow: none;
+    translate: 2px 2px;
+  }
+
+  .welcome-modal__option-icon-followed {
+    color: var(--purple-600);
+    flex-shrink: 0;
+  }
+
+  .welcome-modal__option-title {
+    line-height: 1.25rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.875rem;
+  }
+
+  .welcome-modal__option-text {
+    line-height: 1rem;
+    font-size: 0.75rem;
+    color: var(--gray-500);
+    font-weight: 700;
+  }
+
+  .welcome-modal__option-regional {
+    padding: 1rem;
+    border-width: 2px;
+    border-color: var(--black);
+    transition: var(--transition-all);
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background-color: var(--white);
+    box-shadow: var(--shadow-neo-sm);
+    text-align: left;
+  }
+
+  .welcome-modal__option-regional:hover {
+    background-color: var(--blue-100);
+    box-shadow: none;
+    translate: 2px 2px;
+  }
+
+  .welcome-modal__option-icon-regional {
+    color: var(--blue-600);
+    flex-shrink: 0;
+  }
+
+  .welcome-modal__option-friends {
+    padding: 1rem;
+    border-width: 2px;
+    border-color: var(--black);
+    transition: var(--transition-all);
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background-color: var(--white);
+    box-shadow: var(--shadow-neo-sm);
+    text-align: left;
+  }
+
+  .welcome-modal__option-friends:hover {
+    background-color: var(--green-100);
+    box-shadow: none;
+    translate: 2px 2px;
+  }
+
+  .welcome-modal__option-icon-friends {
+    color: var(--green-600);
+    flex-shrink: 0;
+  }
+
+  .welcome-modal__dismiss {
+    padding: 0.75rem;
+    border-width: 2px;
+    border-color: var(--black);
+    margin-top: 0.5rem;
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    line-height: 1rem;
+    width: 100%;
+    background-color: var(--gray-100);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+  }
+
+  .welcome-modal__dismiss:hover {
+    background-color: var(--gray-200);
+  }
+}

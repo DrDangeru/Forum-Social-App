@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../hooks/useAuth';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 
+import './Register.css';
 const Register = () => {
   const navigate = useNavigate();
   const { register } = useAuth();
@@ -45,30 +46,30 @@ const Register = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-12 sm:px-6 lg:px-8 bg-orange-50/50">
-      <div className="w-full max-w-md neo-brutal-card bg-white p-8 relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-24 h-24 bg-purple-400 border-b-2 border-r-2 border-black -ml-12 -mt-12 rotate-45" />
+    <div className="register__page">
+      <div className="register__card neo-brutal-card">
+        <div className="register__corner" />
         
-        <div className="mb-8">
-          <h1 className="text-4xl font-black uppercase tracking-tighter italic mb-2">Join_Us</h1>
-          <div className="h-2 w-20 bg-black" />
+        <div className="register__header">
+          <h1 className="register__title">Join_Us</h1>
+          <div className="register__title-rule" />
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="register__form">
           {error && (
-            <div className="p-4 border-2 border-black bg-red-100 text-red-600 font-black uppercase text-xs shadow-neo-sm">
+            <div className="register__error">
               ERROR: {error}
             </div>
           )}
           {success && (
-            <div className="p-4 border-2 border-black bg-green-100 text-green-600 font-black uppercase text-xs shadow-neo-sm">
+            <div className="register__success">
               SUCCESS: {success}
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="firstName" className="font-black uppercase tracking-widest text-[10px]">First Name</Label>
+          <div className="register__name-row">
+            <div className="register__field">
+              <Label htmlFor="firstName" className="form-label">First Name</Label>
               <Input
                 id="firstName"
                 name="firstName"
@@ -79,8 +80,8 @@ const Register = () => {
                 placeholder="OPERATIVE"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="lastName" className="font-black uppercase tracking-widest text-[10px]">Last Name</Label>
+            <div className="register__field">
+              <Label htmlFor="lastName" className="form-label">Last Name</Label>
               <Input
                 id="lastName"
                 name="lastName"
@@ -93,8 +94,8 @@ const Register = () => {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="username" className="font-black uppercase tracking-widest text-[10px]">Username</Label>
+          <div className="register__field">
+            <Label htmlFor="username" className="form-label">Username</Label>
             <Input
               id="username"
               name="username"
@@ -106,8 +107,8 @@ const Register = () => {
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="email" className="font-black uppercase tracking-widest text-[10px]">Email Address</Label>
+          <div className="register__field">
+            <Label htmlFor="email" className="form-label">Email Address</Label>
             <Input
               id="email"
               name="email"
@@ -119,8 +120,8 @@ const Register = () => {
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="password" className="font-black uppercase tracking-widest text-[10px]">Access Key (Min 10 chars)</Label>
+          <div className="register__field">
+            <Label htmlFor="password" className="form-label">Access Key (Min 10 chars)</Label>
             <Input
               id="password"
               name="password"
@@ -136,16 +137,16 @@ const Register = () => {
           <Button
             type="submit"
             size="lg"
-            className="w-full font-black uppercase tracking-widest text-lg bg-yellow-400 hover:bg-yellow-300 mt-4"
+            className="register__submit"
           >
             Deploy Profile →
           </Button>
 
-          <div className="pt-4 text-center border-t-2 border-black border-dashed">
-            <p className="font-bold text-gray-600 mb-2">Already mobilized?</p>
+          <div className="register__footer">
+            <p className="register__footer-text">Already mobilized?</p>
             <Link
               to="/login"
-              className="inline-block font-black uppercase text-sm underline decoration-4 underline-offset-4 hover:bg-black hover:text-white px-2 py-1 transition-all"
+              className="register__login-link"
             >
               Back to Command
             </Link>

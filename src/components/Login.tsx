@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../hooks/useAuth';
 import type { LoginFormData } from '../types/clientTypes';
 
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import './Login.css';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -41,24 +42,24 @@ const Login = () => {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen p-4 bg-orange-50/50">
-      <div className="w-full max-w-md neo-brutal-card bg-white p-8 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-24 h-24 bg-yellow-400 border-b-2 border-l-2 border-black -mr-12 -mt-12 rotate-45" />
+    <div className="login">
+      <div className="login__card neo-brutal-card">
+        <div className="login__corner" />
         
-        <div className="mb-8">
-          <h1 className="text-4xl font-black uppercase tracking-tighter italic mb-2">Login</h1>
-          <div className="h-2 w-20 bg-black" />
+        <div className="login__header">
+          <h1 className="login__title">Login</h1>
+          <div className="login__title-rule" />
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="login__form">
           {error && (
-            <div className="p-4 border-2 border-black bg-red-100 text-red-600 font-black uppercase text-xs shadow-neo-sm">
+            <div className="login__error">
               ERROR: {error}
             </div>
           )}
           
-          <div className="space-y-2">
-            <Label htmlFor="username" className="font-black uppercase tracking-widest text-xs">Username</Label>
+          <div className="login__field">
+            <Label htmlFor="username" className="login__label">Username</Label>
             <Input
               id="username"
               name="username"
@@ -70,8 +71,8 @@ const Login = () => {
             />
           </div>
           
-          <div className="space-y-2">
-            <Label htmlFor="password" className="font-black uppercase tracking-widest text-xs">Password</Label>
+          <div className="login__field">
+            <Label htmlFor="password" className="login__label">Password</Label>
             <Input
               id="password"
               name="password"
@@ -86,16 +87,16 @@ const Login = () => {
           <Button
             type="submit"
             size="lg"
-            className="w-full font-black uppercase tracking-widest text-lg"
+            className="login__submit"
           >
             Authenticate →
           </Button>
           
-          <div className="pt-4 text-center border-t-2 border-black border-dashed">
-            <p className="font-bold text-gray-600 mb-2">New to this place? Reg now!</p>
+          <div className="login__footer">
+            <p className="login__footer-text">New to this place? Reg now!</p>
             <Link
               to="/register"
-              className="inline-block font-black uppercase text-sm underline decoration-4 underline-offset-4 hover:bg-black hover:text-white px-2 py-1 transition-all"
+              className="login__join-link"
             >
               Join the Happening
             </Link>

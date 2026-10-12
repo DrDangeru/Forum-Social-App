@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router';
 import { Button } from './ui/button';
 import type { Topic } from '../types/clientTypes';
 import { useAuth } from '../hooks/useAuth';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Posts } from './ui/Posts';
-import axios from 'axios';
+import { api, ApiError } from '../lib/api';
 import { Heart, HeartOff, ArrowLeft, Calendar, Terminal, MessageSquare } from 'lucide-react';
-import { cn } from '../lib/utils';
 
+import './TopicView.css';
 export default function TopicView() {
   const { topicId } = useParams();
   const navigate = useNavigate();
@@ -22,8 +22,8 @@ export default function TopicView() {
     const fetchTopic = async () => {
       try {
         setLoading(true);
-        const response = await axios.get(`/api/topics/${topicId}`);
-        setTopic(response.data);
+        const data = await api.get(`/api/topics/${topicId}`);
+        setTopic(data);
       } catch (error) {
         console.error('Failed to fetch topic:', error);
         navigate('/topics');
@@ -41,8 +41,7 @@ export default function TopicView() {
       
       try {
         setFollowLoading(true);
-        const response = await axios.get(`/api/topics/follows/${user.userId}`);
-        const follows = response.data;
+        const follows = await api.get(`/api/topics/follows/${user.userId}`);
         const isFollowingTopic = follows.some((follow: any) => follow.topicId === Number(topicId));
         setIsFollowing(isFollowingTopic);
       } catch (error) {
@@ -64,15 +63,13 @@ export default function TopicView() {
       setFollowLoading(true);
       
       if (isFollowing) {
-        await axios.delete(`/api/topics/follows`, { 
-          data: { 
-            userId: user.userId,
-            topicId: Number(topicId)
-          } 
+        await api.delete(`/api/topics/follows`, {
+          userId: user.userId,
+          topicId: Number(topicId)
         });
         setIsFollowing(false);
       } else {
-        await axios.post(`/api/topics/follows`, { 
+        await api.post(`/api/topics/follows`, { 
           userId: user.userId,
           topicId: Number(topicId)
         });
@@ -91,8 +88,8 @@ export default function TopicView() {
     try {
       setLoading(true);
 
-      const response = image
-        ? await axios.post(
+      const newPost = image
+        ? await api.post(
           `/api/topics/${topicId}/posts`,
           (() => {
             const formData = new FormData();
@@ -102,7 +99,7 @@ export default function TopicView() {
             return formData;
           })()
         )
-        : await axios.post(`/api/topics/${topicId}/posts`, {
+        : await api.post(`/api/topics/${topicId}/posts`, {
           content,
           createdBy: user.userId
         });
@@ -111,7 +108,7 @@ export default function TopicView() {
         if (!prev) return null;
         return {
           ...prev,
-          posts: [...(prev.posts || []), response.data]
+          posts: [...(prev.posts || []), newPost]
         };
       });
     } catch (error) {
@@ -126,7 +123,7 @@ export default function TopicView() {
 
     try {
       setLoading(true);
-      const response = await axios.put(`/api/posts/${postId}`, {
+      const updatedPost = await api.put(`/api/posts/${postId}`, {
         content,
         updatedBy: user.userId
       });
@@ -136,7 +133,7 @@ export default function TopicView() {
         return {
           ...prev,
           posts: prev.posts?.map(post => 
-            post.postId === postId ? { ...post, ...response.data } : post
+            post.postId === postId ? { ...post, ...updatedPost } : post
           ) || []
         };
       });
@@ -155,23 +152,18 @@ export default function TopicView() {
       const formData = new FormData();
       formData.append('image', file);
 
-      // Add a timeout to the axios request
-      const response = await axios.post(
+      // Add a timeout to the request
+      const uploadResult = await api.post(
         `/api/topics/posts/${postId}/image?userId=${user.userId}`, 
         formData,
-        {
-          headers: {
-            'Content-Type': 'multipart/form-data'
-          },
-          timeout: 30000 // 30 seconds timeout
-        }
+        { timeoutMs: 30000 } // 30 seconds timeout
       );
 
       // Update the post in the topic state
       setTopic(prev => {
         if (!prev) return null;
         const updatedPosts = prev.posts?.map(post => 
-          post.postId === postId ? { ...post, imageUrl: response.data.imageUrl } : post
+          post.postId === postId ? { ...post, imageUrl: uploadResult.imageUrl } : post
         ) || [];
         return {
           ...prev,
@@ -182,11 +174,12 @@ export default function TopicView() {
       console.error('Failed to upload image:', error);
       let errorMessage = 'Failed to upload image';
       
-      if (error.response) {
+      if (error instanceof ApiError) {
         // The request was made and the server responded with a status code
         // that falls out of the range of 2xx
-        errorMessage = error.response.data?.error || `Server error: ${error.response.status}`;
-      } else if (error.request) {
+        errorMessage = error.serverMessage || `Server error: ${error.status}`;
+      } else if (error instanceof TypeError
+        || (error instanceof DOMException && error.name === 'TimeoutError')) {
         // The request was made but no response was received
         errorMessage = 'No response from server. Please check your network connection.';
       } else {
@@ -202,21 +195,21 @@ export default function TopicView() {
 
   if (loading && !topic) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-4 bg-orange-50/50">
-        <div className="w-16 h-16 border-8 border-black border-t-yellow-400 animate-spin shadow-neo" />
-        <p className="font-black uppercase tracking-widest text-xl italic">Establishing Uplink...</p>
+      <div className="loading-state">
+        <div className="loading-state__spinner loading-state__spinner--yellow" />
+        <p className="loading-state__text">Establishing Uplink...</p>
       </div>
     );
   }
 
   if (!topic) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen p-8 bg-orange-50/50">
-        <div className="neo-brutal-card bg-red-100 p-12 text-center border-red-600 max-w-lg">
-          <Terminal className="h-16 w-16 mx-auto text-red-600 mb-4" />
-          <h2 className="text-3xl font-black uppercase text-red-600 mb-4 tracking-tighter italic">Topic Lost</h2>
-          <p className="font-bold text-red-800 mb-8">The requested transmission frequency is non-responsive.</p>
-          <Button onClick={() => navigate('/topics')} className="bg-black text-white font-black uppercase tracking-widest px-8">
+      <div className="error-state">
+        <div className="error-state__card neo-brutal-card">
+          <Terminal size={64} className="error-state__icon" />
+          <h2 className="error-state__title">Topic Lost</h2>
+          <p className="error-state__text">The requested transmission frequency is non-responsive.</p>
+          <Button onClick={() => navigate('/topics')} className="dark-button">
             Back to Topics
           </Button>
         </div>
@@ -225,82 +218,82 @@ export default function TopicView() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-12 max-w-5xl space-y-10">
-      <div className="flex items-center">
+    <div className="topic-view__page container">
+      <div className="topic-view__back">
         <Button 
           variant="outline" 
           onClick={() => navigate(-1)}
-          className="border-2 border-black font-black uppercase text-xs shadow-neo-sm hover:bg-yellow-400 gap-2"
+          className="topic-view__back-button"
         >
-          <ArrowLeft className="h-4 w-4 stroke-[3]" />
+          <ArrowLeft size={16} strokeWidth={3} />
           Return
         </Button>
       </div>
 
-      <div className="neo-brutal-card bg-white overflow-hidden relative">
-        <div className="absolute top-0 right-0 w-48 h-48 bg-purple-400 border-b-4 border-l-4 border-black -mr-24 -mt-24 rotate-45" />
+      <div className="topic-view__card neo-brutal-card">
+        <div className="topic-view__corner" />
         
-        <div className="p-8 relative z-10 space-y-8">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="px-3 py-1 border-2 border-black bg-yellow-400 text-xs font-black uppercase shadow-neo-sm tracking-widest">
+        <div className="topic-view__card-body">
+          <div className="topic-view__heading">
+            <div className="topic-view__heading-meta">
+              <div className="topic-view__protocol-badge">
                 Protocol #{topic.id}
               </div>
-              <div className="flex items-center gap-1 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                <Calendar className="h-3 w-3" />
+              <div className="topic-view__logged">
+                <Calendar size={12} />
                 Logged: {new Date(topic.createdAt).toLocaleDateString()}
               </div>
             </div>
             
-            <h1 className="text-5xl font-black uppercase tracking-tighter italic leading-none border-l-8 border-black pl-6">
+            <h1 className="topic-view__title">
               {topic.title}
             </h1>
           </div>
 
-          <div className="bg-orange-50 border-4 border-black p-6 shadow-neo-sm relative">
-            <div className="absolute -top-3 -left-3 bg-white border-2 border-black px-2 py-0.5 text-[10px] font-black uppercase">Briefing</div>
-            <p className="text-xl font-bold leading-tight text-gray-800">{topic.description}</p>
+          <div className="topic-view__briefing">
+            <div className="topic-view__briefing-label">Briefing</div>
+            <p className="topic-view__briefing-text">{topic.description}</p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-6 pt-4 border-t-4 border-black/5">
-            <div className="flex items-center gap-4">
-              <div className="border-2 border-black shadow-neo-sm bg-white p-1">
-                <Avatar className="h-12 w-12 rounded-none">
-                  <AvatarImage src={topic.creatorAvatarUrl || undefined} className="rounded-none" />
-                  <AvatarFallback className="rounded-none bg-orange-400 font-black text-lg">
+          <div className="topic-view__footer">
+            <div className="topic-view__row">
+              <div className="topic-view__creator-avatar-frame">
+                <Avatar className="topic-view__creator-avatar">
+                  <AvatarImage src={topic.creatorAvatarUrl || undefined} />
+                  <AvatarFallback className="topic-view__creator-fallback">
                     {topic.creatorUsername?.[0]?.toUpperCase() || '?'}
                   </AvatarFallback>
                 </Avatar>
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase text-gray-400 tracking-widest block">Chief Operative</span>
-                <Link to={`/profile/${topic.createdBy}`} className="font-black uppercase tracking-tight hover:underline decoration-2 text-lg">
+                <span className="topic-view__creator-role">Chief Operative</span>
+                <Link to={`/profile/${topic.createdBy}`} className="topic-view__creator-name">
                   @{topic.creatorUsername}
                 </Link>
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="topic-view__row">
               {user && (
                 <Button
                   variant={isFollowing ? "outline" : "default"}
                   size="lg"
-                  className={cn(
-                    "font-black uppercase tracking-widest border-2 border-black shadow-neo px-8 gap-2 transition-all",
-                    isFollowing ? "hover:bg-red-100" : "bg-green-500 hover:bg-green-400 text-black",
-                    followLoading && "opacity-70"
-                  )}
+                  className={[
+                    "topic-view__follow-button",
+                    isFollowing ? "topic-view__follow-following" : "topic-view__follow-idle",
+                    followLoading && "topic-view__follow-loading"
+                  ].filter(Boolean).join(' ')}
                   onClick={handleFollowToggle}
                   disabled={followLoading}
                 >
                   {isFollowing ? (
                     <>
-                      <HeartOff className="h-5 w-5 stroke-[3]" />
+                      <HeartOff size={20} strokeWidth={3} />
                       Intercept Off
                     </>
                   ) : (
                     <>
-                      <Heart className="h-5 w-5 stroke-[3] fill-black" />
+                      <Heart size={20} strokeWidth={3} className="topic-view__heart-icon" />
                       Join Topic  
                     </>
                   )}
@@ -311,20 +304,20 @@ export default function TopicView() {
         </div>
       </div>
 
-      <div className="space-y-8 pb-20">
-        <div className="flex items-baseline gap-4">
-          <h2 className="text-4xl font-black uppercase tracking-tighter italic flex items-center gap-3">
-            <MessageSquare className="h-10 w-10 stroke-[3]" />
+      <div className="topic-view__log-section">
+        <div className="topic-view__log-header">
+          <h2 className="topic-view__log-title">
+            <MessageSquare size={40} strokeWidth={3} />
             Intel Log
           </h2>
-          <div className="h-1 flex-1 bg-black" />
-          <div className="px-4 py-1 border-2 border-black bg-black text-white text-xs font-black uppercase tracking-widest shadow-neo-sm">
+          <div className="section-rule" />
+          <div className="topic-view__log-count">
             {topic.posts?.length || 0} Entries Recorded
           </div>
         </div>
 
-        <div className="neo-glass-card p-1">
-          <div className="bg-white/50 p-8 border-2 border-black/10">
+        <div className="topic-view__log-panel neo-glass-card">
+          <div className="topic-view__log-body">
             <Posts 
               posts={topic.posts || []}
               onEdit={handleEditPost}

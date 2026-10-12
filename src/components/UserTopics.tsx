@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import type { Topic, Post, UserTopicsProps } from '../types/clientTypes';
 import { Textarea } from './ui/textarea.tsx';
-import axios from 'axios';
+import { api } from '../lib/api';
 import { useAuth } from '../hooks/useAuth';
 import { MessageSquare, Calendar, Globe, Lock, Send, Terminal } from 'lucide-react';
 
+import './UserTopics.css';
 export default function UserTopics({
   userId,
   showCreateButton = false,
@@ -22,10 +23,10 @@ export default function UserTopics({
 
       try {
         setLoading(true);
-        const response = await axios.get(`/api/topics/user/${userId}`);
+        const fetchedTopics = await api.get(`/api/topics/user/${userId}`);
 
         // Ensure each topic has a posts array
-        const processedTopics = response.data.map((topic: any) => ({
+        const processedTopics = fetchedTopics.map((topic: any) => ({
           ...topic,
           posts: topic.posts || [],
         }));
@@ -56,7 +57,7 @@ export default function UserTopics({
 
       setLoading(true);
 
-      const response = await axios.post(`/api/topics/${topicId}/posts`, {
+      const newPost = await api.post(`/api/topics/${topicId}/posts`, {
         content,
         createdBy: user.userId,
       });
@@ -67,7 +68,7 @@ export default function UserTopics({
           if (topic.id === topicId) {
             return {
               ...topic,
-              posts: [...(topic.posts || []), response.data],
+              posts: [...(topic.posts || []), newPost],
             };
           }
           return topic;
@@ -86,23 +87,23 @@ export default function UserTopics({
 
   if (loading && topics.length === 0) {
     return (
-      <div className="my-12 space-y-4">
-        <div className="h-40 neo-brutal-card animate-pulse bg-gray-100" />
-        <div className="h-40 neo-brutal-card animate-pulse bg-gray-100" />
+      <div className="user-topics__loading-list">
+        <div className="user-topics__skeleton neo-brutal-card" />
+        <div className="user-topics__skeleton neo-brutal-card" />
       </div>
     );
   }
 
   if (topics.length === 0) {
     return (
-      <div className="my-12">
-        <div className="neo-brutal-card p-12 text-center bg-white border-dashed border-4 border-black/20">
-          <Terminal className="h-16 w-16 mx-auto text-gray-300 mb-4 stroke-[1.5]" />
-          <p className="font-black uppercase text-gray-400 italic mb-6">No transmissions detected in this sector.</p>
+      <div className="user-topics__empty-wrap">
+        <div className="user-topics__empty neo-brutal-card">
+          <Terminal size={64} strokeWidth={1.5} className="user-topics__empty-icon" />
+          <p className="user-topics__empty-text">No transmissions detected in this sector.</p>
           {showCreateButton && onCreateTopic && (
             <Button
               onClick={onCreateTopic}
-              className="bg-green-500 hover:bg-green-400 text-black border-2 border-black shadow-neo font-black uppercase tracking-widest px-8"
+              className="user-topics__empty-button"
             >
               Initiate First Protocol
             </Button>
@@ -113,14 +114,14 @@ export default function UserTopics({
   }
 
   return (
-    <div className="my-12 space-y-8">
-      <div className="flex justify-between items-baseline gap-4">
-        <h2 className="text-3xl font-black uppercase tracking-tighter italic">Sector Transmissions</h2>
-        <div className="h-1 flex-1 bg-black" />
+    <div className="user-topics__section">
+      <div className="user-topics__section-header">
+        <h2 className="user-topics__section-title">Sector Transmissions</h2>
+        <div className="section-rule" />
         {showCreateButton && onCreateTopic && (
           <Button
             onClick={onCreateTopic}
-            className="bg-green-500 hover:bg-green-400 text-black border-2 border-black shadow-neo font-black uppercase tracking-widest px-6"
+            className="user-topics__create-button"
             size="sm"
           >
             Start Topic
@@ -128,93 +129,93 @@ export default function UserTopics({
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-12">
+      <div className="user-topics__topic-list">
         {topics.map((topic) => (
-          <div key={topic.id} className="neo-brutal-card bg-white overflow-hidden flex flex-col">
-            <div className="bg-yellow-400 p-6 border-b-2 border-black flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  {topic.isPublic ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-                  <span className="text-[10px] font-black uppercase tracking-widest">{topic.isPublic ? 'Unencrypted' : 'Secure Line'}</span>
+          <div key={topic.id} className="user-topics__topic-card neo-brutal-card">
+            <div className="user-topics__topic-header">
+              <div className="user-topics__topic-heading">
+                <div className="user-topics__topic-visibility">
+                  {topic.isPublic ? <Globe size={12} /> : <Lock size={12} />}
+                  <span className="user-topics__visibility-label">{topic.isPublic ? 'Unencrypted' : 'Secure Line'}</span>
                 </div>
-                <h3 className="text-2xl font-black uppercase tracking-tight italic">{topic.title}</h3>
+                <h3 className="user-topics__topic-title">{topic.title}</h3>
               </div>
-              <div className="flex items-center gap-4 text-[10px] font-black uppercase bg-white border-2 border-black px-3 py-1 shadow-neo-sm">
-                <div className="flex items-center gap-1">
-                  <Calendar className="h-3 w-3" />
+              <div className="user-topics__topic-meta">
+                <div className="user-topics__meta-item">
+                  <Calendar size={12} />
                   {new Date(topic.createdAt).toLocaleDateString()}
                 </div>
-                <div className="w-px h-3 bg-black" />
+                <div className="user-topics__meta-divider" />
                 <div>ID: {topic.id}</div>
               </div>
             </div>
 
-            <div className="p-8 space-y-8">
-              <div className="relative">
-                <div className="absolute -left-4 top-0 bottom-0 w-1 bg-orange-400" />
-                <p className="text-lg font-bold leading-tight pl-4">{topic.description}</p>
+            <div className="user-topics__topic-body">
+              <div className="user-topics__field">
+                <div className="user-topics__description-bar" />
+                <p className="user-topics__description">{topic.description}</p>
               </div>
 
               {/* Posts section */}
-              <div className="space-y-6">
-                <div className="flex items-center gap-4">
-                  <h4 className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4 stroke-[3]" />
+              <div className="user-topics__intel">
+                <div className="user-topics__intel-header">
+                  <h4 className="user-topics__intel-title">
+                    <MessageSquare size={16} strokeWidth={3} />
                     Intel Log ({topic.posts?.length || 0})
                   </h4>
-                  <div className="h-px flex-1 bg-black/10" />
+                  <div className="user-topics__intel-rule" />
                 </div>
 
                 {/* Existing posts */}
                 {topic.posts && topic.posts.length > 0 ? (
-                  <div className="space-y-4">
+                  <div className="user-topics__intel-list">
                     {topic.posts
                       .sort((a, b) =>
                         new Date(a.createdAt).getTime() -
                         new Date(b.createdAt).getTime()
                       )
                       .map((post: Post) => (
-                        <div key={post.postId} className="group relative p-4 border-2 border-black bg-gray-50 hover:bg-white transition-all shadow-neo-sm hover:shadow-neo">
-                          <div className="flex justify-between items-start mb-2">
-                            <span className="text-[10px] font-black uppercase text-purple-600">
+                        <div key={post.postId} className="user-topics__post">
+                          <div className="user-topics__post-header">
+                            <span className="user-topics__post-author">
                               @{post.authorUsername}
                             </span>
-                            <span className="text-[8px] font-bold text-gray-400">
+                            <span className="user-topics__post-date">
                               {new Date(post.createdAt).toLocaleString()}
                             </span>
                           </div>
-                          <p className="font-bold text-gray-800 leading-snug">{post.content}</p>
+                          <p className="user-topics__post-content">{post.content}</p>
                         </div>
                       ))}
                   </div>
                 ) : (
-                  <div className="py-8 text-center border-2 border-dashed border-black/5 bg-gray-50/50">
-                    <p className="text-xs font-bold text-gray-400 italic">No field data recorded yet.</p>
+                  <div className="user-topics__intel-empty">
+                    <p className="user-topics__intel-empty-text">No field data recorded yet.</p>
                   </div>
                 )}
 
                 {/* New post input */}
                 {user && (
-                  <div className="pt-6 border-t-2 border-black/5 space-y-4">
-                    <div className="relative">
-                      <div className="absolute -top-3 left-4 bg-white px-2 border-2 border-black text-[10px] font-black uppercase tracking-widest">Add Intel</div>
+                  <div className="user-topics__composer">
+                    <div className="user-topics__field">
+                      <div className="user-topics__field-label">Add Intel</div>
                       <Textarea
                         value={postContents[topic.id] || ''}
                         onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                           setPostContents((prev) => ({ ...prev, [topic.id]: e.target.value }))
                         }
                         placeholder="Log your findings..."
-                        className="min-h-[100px] rounded-none border-2 border-black shadow-neo-sm focus:shadow-none focus:translate-x-[1px] focus:translate-y-[1px] transition-all font-bold p-4"
+                        className="user-topics__composer-input"
                       />
                     </div>
-                    <div className="flex justify-end">
+                    <div className="user-topics__composer-actions">
                       <Button
                         onClick={() => handleCreatePost(topic.id)}
                         size="sm"
-                        className="bg-black text-white hover:bg-gray-800 border-2 border-black shadow-neo-sm font-black uppercase text-xs px-6 gap-2"
+                        className="user-topics__composer-submit"
                         disabled={loading}
                       >
-                        <Send className="h-3 w-3" />
+                        <Send size={12} />
                         Transmit
                       </Button>
                     </div>

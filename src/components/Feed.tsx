@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import axios from 'axios';
+import { api } from '../lib/api';
 import { Card, CardContent } from './ui/card';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Loader2, MessageSquare, TrendingUp, Upload, Users } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { useAuth } from '../hooks/useAuth';
 import type { FeedItem } from '../types/clientTypes';
-import { cn } from '../lib/utils';
 
+import './Feed.css';
 const Feed: React.FC = () => {
   const [items, setItems] = useState<FeedItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,8 +25,8 @@ const Feed: React.FC = () => {
   const fetchFeed = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await axios.get('/api/feed');
-      setItems(response.data);
+      const feedItems = await api.get('/api/feed');
+      setItems(feedItems);
       setError(null);
     } catch (err) {
       console.error('Error fetching feed:', err);
@@ -67,13 +67,9 @@ const Feed: React.FC = () => {
         formData.append('createdBy', user.userId);
         formData.append('image', replyImage);
 
-        await axios.post(`/api/topics/${topicId}/posts`, formData, {
-          headers: {
-            'Content-Type': 'multipart/form-data'
-          }
-        });
+        await api.post(`/api/topics/${topicId}/posts`, formData);
       } else {
-        await axios.post(`/api/topics/${topicId}/posts`, {
+        await api.post(`/api/topics/${topicId}/posts`, {
           content: replyContent.trim(),
           createdBy: user.userId
         });
@@ -92,156 +88,156 @@ const Feed: React.FC = () => {
   };
 
   const getRelevanceLabel = (score: number) => {
-    if (score >= 100) return { label: 'Friend', icon: <Users className="h-3 w-3 mr-1" />, color: 'bg-blue-100 text-blue-800' };
-    if (score >= 80) return { label: 'Following', icon: <TrendingUp className="h-3 w-3 mr-1" />, color: 'bg-green-100 text-green-800' };
-    if (score > 0) return { label: 'Match', icon: <TrendingUp className="h-3 w-3 mr-1" />, color: 'bg-purple-100 text-purple-800' };
-    return { label: 'Discovery', icon: <MessageSquare className="h-3 w-3 mr-1" />, color: 'bg-gray-100 text-gray-800' };
+    if (score >= 100) return { label: 'Friend', icon: <Users size={12} className="feed__badge-icon" />, color: 'feed__type-badge--friend' };
+    if (score >= 80) return { label: 'Following', icon: <TrendingUp size={12} className="feed__badge-icon" />, color: 'feed__type-badge--following' };
+    if (score > 0) return { label: 'Match', icon: <TrendingUp size={12} className="feed__badge-icon" />, color: 'feed__type-badge--match' };
+    return { label: 'Discovery', icon: <MessageSquare size={12} className="feed__badge-icon" />, color: 'feed__type-badge--discovery' };
   };
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-muted-foreground">Tailoring your feed...</p>
+      <div className="feed__loading">
+        <Loader2 size={32} className="feed__loading-icon" />
+        <p className="feed__loading-text">Tailoring your feed...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <Card className="border-destructive">
-        <CardContent className="pt-6">
-          <p className="text-destructive text-center">{error}</p>
+      <Card className="feed__error-card">
+        <CardContent className="feed__error-body">
+          <p className="feed__error-text">{error}</p>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <div className="max-w-[800px] mx-auto space-y-8 px-4">
-      <div className="flex items-center justify-between bg-white border-4 border-black p-6 shadow-neo">
+    <div className="feed__page">
+      <div className="feed__header">
         <div>
-          <h2 className="text-3xl font-black uppercase tracking-tighter italic">Main Feed</h2>
-          <p className="text-sm font-bold text-gray-600">The pulse of the entire forum</p>
+          <h2 className="feed__title">Main Feed</h2>
+          <p className="feed__subtitle">The pulse of the entire forum</p>
         </div>
         <Button 
           onClick={handleStartTopic}
-          className="bg-green-500 hover:bg-green-400 text-black border-2 border-black shadow-neo-sm font-black uppercase"
+          className="feed__start-button"
         >
           Start Topic
         </Button>
       </div>
       
       {items.length === 0 ? (
-        <div className="neo-brutal-card p-12 text-center space-y-6 bg-white">
-          <MessageSquare className="h-20 w-16 mx-auto text-black opacity-20 stroke-[1]" />
-          <div className="space-y-2">
-            <h3 className="text-2xl font-black uppercase italic tracking-tight">Feed is Empty</h3>
-            <p className="font-bold text-gray-500 max-w-xs mx-auto">
+        <div className="feed__empty neo-brutal-card">
+          <MessageSquare className="feed__empty-icon" />
+          <div className="feed__empty-text-group">
+            <h3 className="feed__empty-title">Feed is Empty</h3>
+            <p className="feed__empty-text">
               Be the spark! Start a conversation or follow some topics.
             </p>
           </div>
-          <Button variant="outline" className="font-black border-2 border-black shadow-neo-sm">
+          <Button variant="outline" className="feed__empty-button">
             <Link to="/topics">Explore Topics</Link>
           </Button>
         </div>
       ) : (
-        <div className="grid gap-8">
+        <div className="feed__list">
           {items.map((item) => {
             const relevance = getRelevanceLabel(item.relevanceScore);
             return (
-              <div key={item.postId} className="neo-brutal-card bg-white overflow-hidden group">
-                <div className="flex flex-row items-start gap-4 p-6 border-b-2 border-black bg-yellow-400/5">
+              <div key={item.postId} className="feed__item neo-brutal-card">
+                <div className="feed__item-header">
                   <Link to={`/profile/${item.posterId}`}>
-                    <div className="border-2 border-black shadow-neo-sm bg-white overflow-hidden transition-transform group-hover:-rotate-2">
-                      <Avatar className="h-12 w-12 rounded-none">
-                        <AvatarImage src={item.authorAvatarUrl || undefined} className="rounded-none" />
-                        <AvatarFallback className="rounded-none bg-orange-400 font-black">{item.authorUsername[0].toUpperCase()}</AvatarFallback>
+                    <div className="feed__avatar-frame">
+                      <Avatar className="feed__avatar">
+                        <AvatarImage src={item.authorAvatarUrl || undefined} />
+                        <AvatarFallback className="feed__avatar-fallback">{item.authorUsername[0].toUpperCase()}</AvatarFallback>
                       </Avatar>
                     </div>
                   </Link>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between mb-1">
-                      <div className="flex items-center gap-2">
-                        <Link to={`/profile/${item.posterId}`} className="font-black uppercase tracking-tight hover:underline decoration-2">
+                  <div className="feed__author-info">
+                    <div className="feed__author-row">
+                      <div className="feed__author-line">
+                        <Link to={`/profile/${item.posterId}`} className="feed__author-name">
                           {item.authorUsername}
                         </Link>
-                        <span className="text-black font-black opacity-20">•</span>
-                        <span className="text-xs font-bold text-gray-500">
+                        <span className="feed__separator">•</span>
+                        <span className="feed__time">
                           {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
                         </span>
                       </div>
-                      <div className={cn("px-2 py-0.5 border-2 border-black text-[10px] font-black uppercase shadow-neo-sm", relevance.color)}>
+                      <div className={`feed__type-badge ${relevance.color}`}>
                         {relevance.label}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 text-xs font-bold text-gray-500 italic">
+                    <div className="feed__topic-line">
                       <span>In topic:</span>
-                      <Link to={`/topics/${item.topicId}`} className="text-black hover:underline decoration-1 underline-offset-2">
+                      <Link to={`/topics/${item.topicId}`} className="feed__topic-link">
                         {item.topicTitle}
                       </Link>
                     </div>
                   </div>
                 </div>
-                <div className="p-6 space-y-6">
-                  <p className="text-lg font-bold leading-tight whitespace-pre-wrap">
+                <div className="feed__item-body">
+                  <p className="feed__content">
                     {item.content}
                   </p>
                   {item.imageUrl && (
-                    <div className="border-4 border-black shadow-neo-sm overflow-hidden bg-black transition-transform hover:rotate-1">
+                    <div className="feed__image-frame">
                       <img 
                         src={item.imageUrl} 
                         alt="Post content" 
-                        className="w-full h-auto max-h-[500px] object-cover"
+                        className="feed__image"
                       />
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between pt-4 border-t-2 border-black/5">
+                  <div className="feed__item-footer">
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => handleStartReply(item.postId)}
-                      className="border-2 border-black shadow-neo-sm font-black uppercase text-xs hover:bg-yellow-400"
+                      className="feed__reply-button"
                     >
                       Reply
                     </Button>
-                    <Link to={`/topics/${item.topicId}`} className="text-xs font-black uppercase underline decoration-2 underline-offset-4 hover:bg-black hover:text-white px-2 py-1 transition-colors">
+                    <Link to={`/topics/${item.topicId}`} className="feed__enter-link">
                       Enter Topic →
                     </Link>
                   </div>
 
                   {replyingToPostId === item.postId && (
-                    <div className="space-y-4 pt-6 mt-6 border-t-2 border-black">
-                      <div className="relative">
-                        <div className="absolute -top-3 left-4 bg-white px-2 border-2 border-black text-[10px] font-black uppercase tracking-widest">Your Response</div>
+                    <div className="feed__reply-form">
+                      <div className="feed__field">
+                        <div className="feed__field-label">Your Response</div>
                         <Textarea
                           value={replyContent}
                           onChange={(e) => setReplyContent(e.target.value)}
                           placeholder={`Shout at ${item.authorUsername}...`}
-                          className="min-h-[120px] rounded-none border-2 border-black shadow-neo-sm focus:shadow-none focus:translate-x-[2px] focus:translate-y-[2px] transition-all font-bold p-4"
+                          className="feed__reply-input"
                         />
                       </div>
-                      <div className="flex flex-wrap items-center justify-between gap-4">
-                        <label className="flex items-center gap-2 px-4 py-2 border-2 border-black bg-white hover:bg-orange-50 cursor-pointer shadow-neo-sm active:shadow-none active:translate-x-[2px] active:translate-y-[2px] transition-all group">
+                      <div className="feed__reply-actions">
+                        <label className="feed__attach">
                           <input
                             type="file"
                             accept="image/*"
-                            className="hidden"
+                            className="feed__attach-input"
                             onChange={(e) => {
                               const file = e.target.files?.[0] || null;
                               setReplyImage(file);
                             }}
                           />
-                          <Upload className="h-4 w-4 stroke-[3] group-hover:rotate-12 transition-transform" />
-                          <span className="text-xs font-black uppercase">Attach Intel</span>
+                          <Upload size={16} strokeWidth={3} className="feed__attach-icon" />
+                          <span className="feed__attach-label">Attach Intel</span>
                         </label>
                         {replyImage && (
-                          <div className="px-2 py-1 bg-black text-white text-[10px] font-black uppercase max-w-[200px] truncate italic">
+                          <div className="feed__attach-name">
                             [{replyImage.name}]
                           </div>
                         )}
-                        <div className="flex items-center gap-3 ml-auto">
+                        <div className="feed__reply-buttons">
                           <Button
                             variant="ghost"
                             size="sm"
@@ -250,7 +246,7 @@ const Feed: React.FC = () => {
                               setReplyContent('');
                               setReplyImage(null);
                             }}
-                            className="font-black uppercase text-xs"
+                            className="feed__abort-button"
                           >
                             Abort
                           </Button>
@@ -258,7 +254,7 @@ const Feed: React.FC = () => {
                             size="sm"
                             onClick={() => handleSubmitReply(item.topicId)}
                             disabled={isReplySubmitting || !replyContent.trim()}
-                            className="bg-yellow-400 border-2 border-black shadow-neo-sm font-black uppercase text-xs hover:bg-yellow-300"
+                            className="feed__send-button"
                           >
                             {isReplySubmitting ? 'Transmitting...' : 'Post Intel'}
                           </Button>

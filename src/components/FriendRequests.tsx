@@ -9,6 +9,7 @@ import { getInitials } from '../lib/utils';
 import { useState, useEffect } from 'react';
 import { FriendRequest } from '../types/clientTypes';
 
+import './FriendRequests.css';
 // SendFriendRequest component for profile pages
 export const SendFriendRequest: React.FC<{
   userId: string;
@@ -108,9 +109,9 @@ export const SendFriendRequest: React.FC<{
         <Button 
           onClick={handleFriendRequest}
           disabled={isRequestLoading}
-          className="flex items-center"
+          className="friend-requests__action-button"
         >
-          <UserPlus className="h-4 w-4 mr-2" />
+          <UserPlus size={16} className="friend-requests__button-icon" />
           Add Friend
         </Button>
       )}
@@ -119,31 +120,31 @@ export const SendFriendRequest: React.FC<{
         <Button 
           variant="outline" 
           disabled
-          className="flex items-center"
+          className="friend-requests__action-button"
         >
-          <Clock className="h-4 w-4 mr-2" />
+          <Clock size={16} className="friend-requests__button-icon" />
           Request Sent
         </Button>
       )}
       
       {friendRequestStatus === 'received' && (
-        <div className="flex space-x-2">
+        <div className="friend-requests__actions">
           <Button 
             onClick={handleAcceptRequest}
             disabled={isRequestLoading} 
-            className="flex items-center"
+            className="friend-requests__action-button"
             variant="default"
           >
-            <UserCheck className="h-4 w-4 mr-2" />
+            <UserCheck size={16} className="friend-requests__button-icon" />
             Accept
           </Button>
           <Button 
             onClick={handleRejectRequest}
             disabled={isRequestLoading}
-            className="flex items-center"
+            className="friend-requests__action-button"
             variant="outline"
           >
-            <UserX className="h-4 w-4 mr-2" />
+            <UserX size={16} className="friend-requests__button-icon" />
             Decline
           </Button>
         </div>
@@ -153,10 +154,10 @@ export const SendFriendRequest: React.FC<{
         <Button 
           onClick={handleRemoveFriend}
           disabled={isRequestLoading}
-          className="flex items-center"
+          className="friend-requests__action-button"
           variant="outline"
         >
-          <UserCheck className="h-4 w-4 mr-2" />
+          <UserCheck size={16} className="friend-requests__button-icon" />
           Friends
         </Button>
       )}
@@ -174,21 +175,18 @@ const FriendRequests: React.FC = () => {
   } = useFriends();
 
   return (
-    <Card className="w-full">
+    <Card className="friend-requests__card">
       <CardHeader>
         <CardTitle>Friend Requests</CardTitle>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="received">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="friend-requests__tabs-list">
             <TabsTrigger value="received">
               Received
               {receivedRequests.length > 0 && (
                 <span
-                  className="
-                    ml-2 rounded-full bg-primary text-primary-foreground 
-                    px-2 py-0.5 text-xs
-                  "
+                  className="friend-requests__count-badge"
                 >
                   {receivedRequests.length}
                 </span>
@@ -198,10 +196,7 @@ const FriendRequests: React.FC = () => {
               Sent
               {sentRequests.length > 0 && (
                 <span
-                  className="
-                    ml-2 rounded-full bg-primary text-primary-foreground 
-                    px-2 py-0.5 text-xs
-                  "
+                  className="friend-requests__count-badge"
                 >
                   {sentRequests.length}
                 </span>
@@ -211,19 +206,19 @@ const FriendRequests: React.FC = () => {
 
           <TabsContent value="received">
             {isLoading ? (
-              <div className="text-center py-4">Loading...</div>
+              <div className="friend-requests__message">Loading...</div>
             ) : receivedRequests.length === 0 ? (
-              <div className="text-center py-4 text-muted-foreground">
+              <div className="friend-requests__empty">
                 No friend requests received
               </div>
             ) : (
-              <div className="space-y-4 mt-2">
+              <div className="friend-requests__list">
                 {receivedRequests.map((request: FriendRequest) => (
                   <div
                     key={request.senderId}
-                    className="flex items-center justify-between p-3 rounded-lg border"
+                    className="friend-requests__item"
                   >
-                    <div className="flex items-center space-x-3">
+                    <div className="friend-requests__user">
                       <Avatar>
                         {request.senderAvatarUrl ? (
                           <AvatarImage
@@ -240,22 +235,20 @@ const FriendRequests: React.FC = () => {
                         )}
                       </Avatar>
                       <div>
-                        <p className="font-medium">
+                        <p className="friend-requests__name">
                           {request.senderFirstName} {request.senderLastName}
                         </p>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="friend-requests__username">
                           @{request.senderUsername}
                         </p>
                       </div>
                     </div>
-                    <div className="flex space-x-2">
+                    <div className="friend-requests__actions">
                       <Button
                         onClick={() => request.id && acceptFriendRequest(request.id.toString())}
                         size="sm"
                         variant="outline"
-                        className="
-                          border-green-500 text-green-500 hover:bg-green-500 hover:text-white
-                        "
+                        className="friend-requests__accept-button"
                       >
                         Accept
                       </Button>
@@ -263,9 +256,7 @@ const FriendRequests: React.FC = () => {
                         onClick={() => request.id && rejectFriendRequest(request.id.toString())}
                         size="sm"
                         variant="outline"
-                        className="
-                          border-red-500 text-red-500 hover:bg-red-500 hover:text-white
-                        "
+                        className="friend-requests__reject-button"
                       >
                         Reject
                       </Button>
@@ -278,19 +269,19 @@ const FriendRequests: React.FC = () => {
 
           <TabsContent value="sent">
             {isLoading ? (
-              <div className="text-center py-4">Loading...</div>
+              <div className="friend-requests__message">Loading...</div>
             ) : sentRequests.length === 0 ? (
-              <div className="text-center py-4 text-muted-foreground">
+              <div className="friend-requests__empty">
                 No friend requests sent
               </div>
             ) : (
-              <div className="space-y-4 mt-2">
+              <div className="friend-requests__list">
                 {sentRequests.map((request: FriendRequest) => (
                   <div
                     key={request.receiverId}
-                    className="flex items-center justify-between p-3 rounded-lg border"
+                    className="friend-requests__item"
                   >
-                    <div className="flex items-center space-x-3">
+                    <div className="friend-requests__user">
                       <Avatar>
                         {request.receiverAvatarUrl ? (
                           <AvatarImage
@@ -308,10 +299,10 @@ const FriendRequests: React.FC = () => {
                         )}
                       </Avatar>
                       <div>
-                        <p className="font-medium">
+                        <p className="friend-requests__name">
                           {request.receiverFirstName} {request.receiverLastName}
                         </p>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="friend-requests__username">
                           @{request.receiverUsername}
                         </p>
                       </div>

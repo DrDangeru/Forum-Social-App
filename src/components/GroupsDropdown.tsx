@@ -1,11 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { ChevronDown, ChevronUp, Plus, Users } from 'lucide-react';
-import axios from 'axios';
+import { api } from '../lib/api';
 import { useAuth } from '../hooks/useAuth';
 import type { Group } from '../types/clientTypes';
 import { useDropdownAutoClose } from '../hooks/useDropdownAutoClose';
 
+import './GroupsDropdown.css';
 export const GroupsDropdown: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -23,9 +24,9 @@ export const GroupsDropdown: React.FC = () => {
     try {
       setIsLoading(true);
       setErrorMessage(null);
-      const res = await axios.get(`/api/groups/my/${user.userId}`);
-      setMyGroups(res.data);
-    } catch (error: any) {
+      const groups = await api.get(`/api/groups/my/${user.userId}`);
+      setMyGroups(groups);
+    } catch (error) {
       console.error('Failed to fetch my groups:', error);
       setErrorMessage('Failed to load groups');
     } finally {
@@ -34,7 +35,7 @@ export const GroupsDropdown: React.FC = () => {
   };
 
   return (
-    <div className="relative" ref={containerRef}>
+    <div className="groups-dropdown__root" ref={containerRef}>
       <button
         onClick={() => {
           const next = !isOpen;
@@ -43,77 +44,63 @@ export const GroupsDropdown: React.FC = () => {
             fetchMyGroups();
           }
         }}
-        className="flex items-center space-x-1 text-sm font-bold hover:bg-black/5 px-3 py-1 border-2 border-transparent hover:border-black transition-all"
+        className="groups-dropdown__trigger"
       >
         <span>Group Chats</span>
-        {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
       </button>
 
       {isOpen && (
         <div
-          className={
-            "absolute right-0 mt-2 w-64 bg-white rounded-md shadow-lg z-50 py-2 " +
-            "border border-gray-200"
-          }
+          className="groups-dropdown__menu"
           style={{ marginRight: '0.5rem' }}
           onMouseLeave={() => setIsOpen(false)}
         >
-          <div className="px-2 py-2 border-b border-gray-200">
+          <div className="groups-dropdown__action-section">
             <Link
               to="/groups/new"
-              className={
-                "block px-2 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded " +
-                "flex items-center"
-              }
+              className="groups-dropdown__action-link"
               onClick={() => setIsOpen(false)}
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus size={16} className="groups-dropdown__item-icon" />
               <span>New Group</span>
             </Link>
             <Link
               to="/groups"
-              className={
-                "block px-2 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded " +
-                "flex items-center"
-              }
+              className="groups-dropdown__action-link"
               onClick={() => setIsOpen(false)}
             >
-              <Users className="h-4 w-4 mr-2" />
+              <Users size={16} className="groups-dropdown__item-icon" />
               <span>All Groups</span>
             </Link>
           </div>
 
-          <div className="px-4 py-2 border-b border-gray-200 flex justify-between items-center">
-            <h3 className="font-medium text-sm">My Groups</h3>
+          <div className="groups-dropdown__section-header">
+            <h3 className="groups-dropdown__section-title">My Groups</h3>
             <div />
           </div>
 
           {isLoading ? (
-            <div className="px-4 py-2 text-sm text-gray-500">Loading...</div>
+            <div className="groups-dropdown__message">Loading...</div>
           ) : errorMessage ? (
-            <div className="px-4 py-2 text-sm text-red-500">{errorMessage}</div>
+            <div className="groups-dropdown__error">{errorMessage}</div>
           ) : myGroups.length > 0 ? (
-            <div className="max-h-60 overflow-y-auto">
+            <div className="groups-dropdown__list">
               {myGroups.slice(0, 7).map((group) => (
                 <Link
                   key={group.id}
                   to={`/groups/${group.id}`}
-                  className={
-                    "block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 " +
-                    "flex items-center"
-                  }
+                  className="groups-dropdown__item"
                   onClick={() => setIsOpen(false)}
                 >
-                  <Users className="h-4 w-4 mr-2" />
-                  <span className="truncate">{group.name}</span>
+                  <Users size={16} className="groups-dropdown__item-icon" />
+                  <span className="groups-dropdown__item-text">{group.name}</span>
                 </Link>
               ))}
               {myGroups.length > 7 && (
                 <Link
                   to="/groups"
-                  className={
-                    "block px-4 py-2 text-xs text-blue-600 hover:bg-gray-100 text-center"
-                  }
+                  className="groups-dropdown__more-link"
                   onClick={() => setIsOpen(false)}
                 >
                   View all ({myGroups.length})
@@ -121,7 +108,7 @@ export const GroupsDropdown: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="px-4 py-2 text-sm text-gray-500">No groups yet</div>
+            <div className="groups-dropdown__message">No groups yet</div>
           )}
         </div>
       )}

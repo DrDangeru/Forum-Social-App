@@ -1,0 +1,222 @@
+@layer components {
+  .user-search__badge-friends {
+    border-width: 2px;
+    border-color: var(--black);
+    padding-inline: 0.5rem;
+    padding-block: 0.25rem;
+    background-color: var(--green-400);
+    font-size: 8px;
+    font-weight: 900;
+    text-transform: uppercase;
+    box-shadow: var(--shadow-neo-sm);
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .user-search__badge-pending {
+    border-width: 2px;
+    border-color: var(--black);
+    padding-inline: 0.5rem;
+    padding-block: 0.25rem;
+    background-color: var(--yellow-400);
+    font-size: 8px;
+    font-weight: 900;
+    text-transform: uppercase;
+    box-shadow: var(--shadow-neo-sm);
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .user-search__badge-incoming {
+    border-width: 2px;
+    border-color: var(--black);
+    padding-inline: 0.5rem;
+    padding-block: 0.25rem;
+    background-color: var(--purple-400);
+    color: var(--white);
+    font-size: 8px;
+    font-weight: 900;
+    text-transform: uppercase;
+    box-shadow: var(--shadow-neo-sm);
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .user-search__search-box {
+    position: relative;
+  }
+
+  .user-search__search-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    color: var(--black);
+    translate: 0 -50%;
+  }
+
+  .user-search__search-input {
+    border-width: 4px;
+    border-color: var(--black);
+    padding-left: 3rem;
+    transition: var(--transition-all);
+    line-height: 1.25rem;
+    height: 3.5rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.875rem;
+    box-shadow: var(--shadow-neo);
+    background-color: var(--white);
+  }
+
+  .user-search__search-input:focus {
+    box-shadow: none;
+    translate: 2px 2px;
+  }
+
+  .user-search__loading {
+    padding-block: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .user-search__loading-icon {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  .user-search__loading-text {
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-style: italic;
+    color: var(--gray-400);
+  }
+
+  .user-search__results {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .user-search__result {
+    padding: 1rem;
+    transition: var(--transition-all);
+    background-color: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .user-search__result:hover {
+    background-color: var(--orange-50);
+  }
+
+  .user-search__result-user {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .user-search__avatar-frame {
+    border-width: 2px;
+    border-color: var(--black);
+    transition-property: transform, translate, rotate, scale;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    box-shadow: var(--shadow-neo-sm);
+    background-color: var(--white);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .user-search__result:hover .user-search__avatar-frame {
+    rotate: -3deg;
+  }
+
+  .user-search__avatar {
+    height: 3rem;
+    width: 3rem;
+  }
+
+  .user-search__avatar-image {
+    object-fit: cover;
+    height: 100%;
+    width: 100%;
+  }
+
+  .user-search__result-info {
+    min-width: 0;
+  }
+
+  .user-search__result-name {
+    line-height: 1.75rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.025em;
+    font-size: 1.125rem;
+    text-decoration-thickness: 2px;
+  }
+
+  .user-search__result:hover .user-search__result-name {
+    text-decoration-line: underline;
+  }
+
+  .user-search__result-username {
+    line-height: 1rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--gray-500);
+    font-style: italic;
+  }
+
+  .user-search__result-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .user-search__add-button {
+    border-width: 2px;
+    border-color: var(--black);
+    transition: var(--transition-all);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 10px;
+    box-shadow: var(--shadow-neo-sm);
+    gap: 0.5rem;
+  }
+
+  .user-search__add-button:hover {
+    background-color: var(--black);
+    color: var(--white);
+  }
+
+  .user-search__empty {
+    border-width: 4px;
+    border-color: color-mix(in srgb, var(--black) 10%, transparent);
+    padding-block: 3rem;
+    background-color: var(--gray-50);
+    border-style: dashed;
+    text-align: center;
+  }
+
+  .user-search__empty > * + * {
+    margin-top: 1rem;
+  }
+
+  .user-search__empty-text {
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    font-style: italic;
+  }
+
+  .user-search > * + * {
+    margin-top: 1.5rem;
+  }
+}

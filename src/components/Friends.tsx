@@ -1,5 +1,5 @@
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Button } from "./ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { useFriends } from "../hooks/useFriends";
@@ -7,6 +7,7 @@ import { getInitials } from "../lib/utils";
 import { UserCheck, UserX, Clock, Search, Users as UsersIcon, UserPlus, ShieldAlert } from "lucide-react";
 import { UserSearch } from './UserSearch';
 import type { BasicProfile } from '../types/clientTypes';
+import './Friends.css';
 
 export default function Friends() {
   const { 
@@ -23,18 +24,18 @@ export default function Friends() {
   } = useFriends();
 
   if (isLoading) return (
-    <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
-      <div className="w-12 h-12 border-4 border-black border-t-yellow-400 animate-spin" />
-      <p className="font-black uppercase tracking-widest">Accessing Databases...</p>
+    <div className="friends__loading">
+      <div className="friends__spinner" />
+      <p className="friends__loading-text">Accessing Databases...</p>
     </div>
   );
 
   if (friendsError) return (
-    <div className="container mx-auto p-8">
-      <div className="neo-brutal-card bg-red-100 p-8 text-center border-red-600">
-        <ShieldAlert className="h-16 w-16 mx-auto text-red-600 mb-4" />
-        <h2 className="text-2xl font-black uppercase text-red-600 mb-2">System Breach</h2>
-        <p className="font-bold text-red-800">{friendsError}</p>
+    <div className="container friends__error-wrapper">
+      <div className="friends__error neo-brutal-card">
+        <ShieldAlert size={64} className="friends__error-icon" />
+        <h2 className="friends__error-title">System Breach</h2>
+        <p className="friends__error-text">{friendsError}</p>
       </div>
     </div>
   );
@@ -47,74 +48,74 @@ export default function Friends() {
   };
 
   return (
-    <div className="container mx-auto p-4 max-w-6xl space-y-8">
-      <div className="bg-white border-4 border-black p-8 shadow-neo relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-purple-400 border-b-2 border-l-2 border-black -mr-16 -mt-16 rotate-45" />
-        <h1 className="text-5xl font-black uppercase tracking-tighter italic mb-2 relative z-10">Network</h1>
-        <p className="font-bold text-gray-600 uppercase tracking-widest text-xs relative z-10">Manage your operatives and connections</p>
+    <div className="friends">
+      <div className="friends__header">
+        <div className="friends__header-corner" />
+        <h1 className="friends__title">Network</h1>
+        <p className="friends__subtitle">Manage your operatives and connections</p>
       </div>
 
-      <Tabs defaultValue="friends" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 mb-8">
-          <TabsTrigger value="search" className="flex items-center gap-2">
-            <Search className="h-4 w-4" />
-            <span className="hidden md:inline">Recruit</span>
+      <Tabs defaultValue="friends" className="friends__tabs">
+        <TabsList className="friends__tabs-list">
+          <TabsTrigger value="search" className="friends__tab">
+            <Search size={16} />
+            <span className="friends__tab-label">Recruit</span>
           </TabsTrigger>
-          <TabsTrigger value="friends" className="flex items-center gap-2">
-            <UsersIcon className="h-4 w-4" />
-            <span className="hidden md:inline">Squad</span> ({friends.length})
+          <TabsTrigger value="friends" className="friends__tab">
+            <UsersIcon size={16} />
+            <span className="friends__tab-label">Squad</span> ({friends.length})
           </TabsTrigger>
-          <TabsTrigger value="received" className="flex items-center gap-2">
-            <UserPlus className="h-4 w-4" />
-            <span className="hidden md:inline">Incoming</span> ({receivedRequests.length})
+          <TabsTrigger value="received" className="friends__tab">
+            <UserPlus size={16} />
+            <span className="friends__tab-label">Incoming</span> ({receivedRequests.length})
           </TabsTrigger>
-          <TabsTrigger value="sent" className="flex items-center gap-2">
-            <Clock className="h-4 w-4" />
-            <span className="hidden md:inline">Pending</span> ({sentRequests.length})
+          <TabsTrigger value="sent" className="friends__tab">
+            <Clock size={16} />
+            <span className="friends__tab-label">Pending</span> ({sentRequests.length})
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="search" className="mt-0">
-          <div className="neo-brutal-card bg-white p-8">
-            <h2 className="text-2xl font-black uppercase tracking-tight mb-6 flex items-center gap-2">
-              <Search className="h-6 w-6 stroke-[3]" />
+        <TabsContent value="search" className="friends__panel">
+          <div className="friends__search neo-brutal-card">
+            <h2 className="friends__search-title">
+              <Search size={24} strokeWidth={3} />
               Search the Grid
             </h2>
             <UserSearch 
               onUserSelect={handleUserSelect}
               getFriendStatus={(userId: string) => getFriendRequestStatus(userId)}
-              className="w-full"
+              className="friends__user-search"
             />
           </div>
         </TabsContent>
 
-        <TabsContent value="friends" className="mt-0">
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <TabsContent value="friends" className="friends__panel">
+          <div className="friends__grid">
             {friends.length === 0 ? (
-              <div className="col-span-full py-20 neo-brutal-card bg-gray-50 border-dashed border-4 border-black/10 flex flex-col items-center justify-center">
-                <UsersIcon className="h-16 w-16 text-gray-300 mb-4 stroke-[1.5]" />
-                <p className="font-black uppercase text-gray-400 italic">No connections detected.</p>
+              <div className="friends__empty neo-brutal-card">
+                <UsersIcon size={64} strokeWidth={1.5} className="friends__empty-icon" />
+                <p className="friends__empty-text">No connections detected.</p>
               </div>
             ) : (
               friends.map((friend) => (
-                <div key={friend.userId} className="neo-brutal-card bg-white p-4 group hover:bg-yellow-50 transition-all">
-                  <div className="flex items-center gap-4">
-                    <div className="border-2 border-black shadow-neo-sm bg-white overflow-hidden transition-transform group-hover:-rotate-2">
-                      <Avatar className="h-14 w-14 rounded-none">
-                        <AvatarImage src={friend.avatarUrl || undefined} className="rounded-none" />
-                        <AvatarFallback className="rounded-none bg-orange-400 font-black">
+                <div key={friend.userId} className="friends__card friends__card--friend neo-brutal-card">
+                  <div className="friends__card-body">
+                    <div className="friends__avatar-frame">
+                      <Avatar className="friends__avatar">
+                        <AvatarImage src={friend.avatarUrl || undefined} />
+                        <AvatarFallback className="friends__avatar-fallback friends__avatar-fallback--friend">
                           {getInitials(`${friend.firstName} ${friend.lastName}`)}
                         </AvatarFallback>
                       </Avatar>
                     </div>
-                    <div className="flex-1 min-w-0">
+                    <div className="friends__info">
                       <Link 
                         to={`/profile/${friend.userId}`} 
-                        className="text-lg font-black uppercase tracking-tight hover:underline decoration-2"
+                        className="friends__name"
                       >
                         {friend.firstName} {friend.lastName}
                       </Link>
-                      <p className="text-xs font-bold text-gray-500 italic">
+                      <p className="friends__username">
                         @{friend.username}
                       </p>
                     </div>
@@ -122,9 +123,9 @@ export default function Friends() {
                       variant="destructive"
                       size="sm"
                       onClick={() => removeFriend(friend.userId)}
-                      className="rounded-none border-2 border-black shadow-neo-sm p-2 hover:bg-red-600"
+                      className="friends__remove"
                     >
-                      <UserX className="h-4 w-4" />
+                      <UserX size={16} />
                     </Button>
                   </div>
                 </div>
@@ -133,52 +134,52 @@ export default function Friends() {
           </div>
         </TabsContent>
 
-        <TabsContent value="received" className="mt-0">
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <TabsContent value="received" className="friends__panel">
+          <div className="friends__grid">
             {receivedRequests.length === 0 ? (
-              <div className="col-span-full py-20 neo-brutal-card bg-gray-50 border-dashed border-4 border-black/10 flex flex-col items-center justify-center">
-                <UserPlus className="h-16 w-16 text-gray-300 mb-4 stroke-[1.5]" />
-                <p className="font-black uppercase text-gray-400 italic">No incoming requests.</p>
+              <div className="friends__empty neo-brutal-card">
+                <UserPlus size={64} strokeWidth={1.5} className="friends__empty-icon" />
+                <p className="friends__empty-text">No incoming requests.</p>
               </div>
             ) : (
               receivedRequests.map((request) => (
-                <div key={request.id} className="neo-brutal-card bg-white p-4">
-                  <div className="flex items-center gap-4">
-                    <div className="border-2 border-black shadow-neo-sm bg-white overflow-hidden">
-                      <Avatar className="h-14 w-14 rounded-none">
-                        <AvatarImage src={request.senderAvatarUrl || undefined} className="rounded-none" />
-                        <AvatarFallback className="rounded-none bg-purple-400 font-black text-white">
+                <div key={request.id} className="friends__card neo-brutal-card">
+                  <div className="friends__card-body">
+                    <div className="friends__avatar-frame">
+                      <Avatar className="friends__avatar">
+                        <AvatarImage src={request.senderAvatarUrl || undefined} />
+                        <AvatarFallback className="friends__avatar-fallback friends__avatar-fallback--received">
                           {getInitials(`${request.senderFirstName} ${request.senderLastName}`)}
                         </AvatarFallback>
                       </Avatar>
                     </div>
-                    <div className="flex-1 min-w-0">
+                    <div className="friends__info">
                       <Link 
                         to={`/profile/${request.senderId}`} 
-                        className="text-lg font-black uppercase tracking-tight hover:underline decoration-2"
+                        className="friends__name"
                       >
                         {request.senderFirstName} {request.senderLastName}
                       </Link>
-                      <p className="text-xs font-bold text-gray-500 italic">
+                      <p className="friends__username">
                         @{request.senderUsername}
                       </p>
                     </div>
-                    <div className="flex flex-col gap-2">
+                    <div className="friends__actions">
                       <Button
                         variant="default"
                         size="sm"
-                        onClick={() => acceptFriendRequest(request.id as any)}
-                        className="bg-green-500 border-2 border-black shadow-neo-sm hover:bg-green-400"
+                        onClick={() => request.id && acceptFriendRequest(request.id.toString())}
+                        className="friends__accept"
                       >
-                        <UserCheck className="h-4 w-4" />
+                        <UserCheck size={16} />
                       </Button>
                       <Button
                         variant="destructive"
                         size="sm"
-                        onClick={() => rejectFriendRequest(request.id as any)}
-                        className="border-2 border-black shadow-neo-sm"
+                        onClick={() => request.id && rejectFriendRequest(request.id.toString())}
+                        className="friends__reject"
                       >
-                        <UserX className="h-4 w-4" />
+                        <UserX size={16} />
                       </Button>
                     </div>
                   </div>
@@ -188,37 +189,37 @@ export default function Friends() {
           </div>
         </TabsContent>
 
-        <TabsContent value="sent" className="mt-0">
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <TabsContent value="sent" className="friends__panel">
+          <div className="friends__grid">
             {sentRequests.length === 0 ? (
-              <div className="col-span-full py-20 neo-brutal-card bg-gray-50 border-dashed border-4 border-black/10 flex flex-col items-center justify-center">
-                <Clock className="h-16 w-16 text-gray-300 mb-4 stroke-[1.5]" />
-                <p className="font-black uppercase text-gray-400 italic">No active outbound requests.</p>
+              <div className="friends__empty neo-brutal-card">
+                <Clock size={64} strokeWidth={1.5} className="friends__empty-icon" />
+                <p className="friends__empty-text">No active outbound requests.</p>
               </div>
             ) : (
               sentRequests.map((request) => (
-                <div key={request.id} className="neo-brutal-card bg-white p-4 opacity-80 grayscale-[0.5] hover:grayscale-0 hover:opacity-100 transition-all">
-                  <div className="flex items-center gap-4">
-                    <div className="border-2 border-black shadow-neo-sm bg-white overflow-hidden">
-                      <Avatar className="h-14 w-14 rounded-none">
-                        <AvatarImage src={request.receiverAvatarUrl || undefined} className="rounded-none" />
-                        <AvatarFallback className="rounded-none bg-blue-400 font-black text-white">
+                <div key={request.id} className="friends__card friends__card--sent neo-brutal-card">
+                  <div className="friends__card-body">
+                    <div className="friends__avatar-frame">
+                      <Avatar className="friends__avatar">
+                        <AvatarImage src={request.receiverAvatarUrl || undefined} />
+                        <AvatarFallback className="friends__avatar-fallback friends__avatar-fallback--sent">
                           {getInitials(`${request.receiverFirstName} ${request.receiverLastName}`)}
                         </AvatarFallback>
                       </Avatar>
                     </div>
-                    <div className="flex-1 min-w-0">
+                    <div className="friends__info">
                       <Link 
                         to={`/profile/${request.receiverId}`} 
-                        className="text-lg font-black uppercase tracking-tight hover:underline decoration-2"
+                        className="friends__name"
                       >
                         {request.receiverFirstName} {request.receiverLastName}
                       </Link>
-                      <p className="text-xs font-bold text-gray-500 italic mb-2">
+                      <p className="friends__username friends__username--spaced">
                         @{request.receiverUsername}
                       </p>
-                      <div className="inline-flex items-center gap-1 px-2 py-0.5 border-2 border-black bg-yellow-400 text-[10px] font-black uppercase shadow-neo-sm">
-                        <Clock className="h-3 w-3 stroke-[3]" />
+                      <div className="friends__pending-badge">
+                        <Clock size={12} strokeWidth={3} />
                         Transmitting...
                       </div>
                     </div>

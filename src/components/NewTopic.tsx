@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import { useNavigate } from 'react-router';
+import { api, apiErrorMessage } from '../lib/api';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Switch } from './ui/switch';
 import { useAuth } from '../hooks/useAuth';
 import { ArrowLeft, Terminal, Zap, Globe, Lock } from 'lucide-react';
-import { cn } from '../lib/utils';
 
+import './NewTopic.css';
 export default function NewTopic() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -43,82 +43,82 @@ export default function NewTopic() {
       setIsSubmitting(true);
       setErrorMessage(null);
 
-      const response = await axios.post('/api/topics', {
+      const data = await api.post('/api/topics', {
         title: trimmedTitle,
         description: trimmedDescription,
         createdBy: user.userId,
         isPublic
       });
 
-      const createdTopicId = response.data?.id;
+      const createdTopicId = data?.id;
       if (createdTopicId) {
         navigate(`/topics/${createdTopicId}`);
         return;
       }
 
       navigate('/topics');
-    } catch (error: any) {
+    } catch (error) {
       console.error('Failed to create topic:', error);
-      setErrorMessage(error?.response?.data?.error || 'Failed to create topic. Please try again.');
+      setErrorMessage(apiErrorMessage(error, 'Failed to create topic. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="container mx-auto px-4 py-12 max-w-3xl space-y-8 pb-24">
+    <div className="new-topic__page container">
       <Button 
         variant="outline" 
         onClick={() => navigate('/topics')}
-        className="border-2 border-black font-black uppercase text-xs shadow-neo-sm hover:bg-yellow-400 gap-2 transition-all"
+        className="new-topic__back-button"
       >
-        <ArrowLeft className="h-4 w-4 stroke-[3]" />
+        <ArrowLeft size={16} strokeWidth={3} />
         Abort Protocol
       </Button>
 
-      <div className="neo-brutal-card bg-white overflow-hidden relative">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-green-400 border-b-2 border-l-2 border-black -mr-16 -mt-16 rotate-45" />
+      <div className="new-topic__card neo-brutal-card">
+        <div className="corner-accent corner-accent--green" />
         
-        <div className="bg-yellow-400 p-6 border-b-4 border-black flex items-center justify-between relative z-10">
+        <div className="new-topic__card-header">
           <div>
-            <h1 className="text-4xl font-black uppercase tracking-tighter italic">Initiate_Topic</h1>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-black/60">Operational Transmission System</p>
+            <h1 className="new-topic__title">Initiate_Topic</h1>
+            <p className="new-topic__subtitle">Operational Transmission System</p>
           </div>
-          <Terminal className="h-10 w-10 stroke-[2.5]" />
+          <Terminal size={40} strokeWidth={2.5} />
         </div>
 
-        <div className="p-8">
-          <form onSubmit={handleSubmit} className="space-y-8">
-            <div className="space-y-2">
-              <Label htmlFor="topicTitle" className="font-black uppercase tracking-widest text-xs">Topic Designation *</Label>
+        <div className="new-topic__card-body">
+          <form onSubmit={handleSubmit} className="new-topic__form">
+            <div className="new-topic__field">
+              <Label htmlFor="topicTitle" className="new-topic__label">Topic Designation *</Label>
               <Input
                 id="topicTitle"
                 value={topicTitle}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="SECTOR_ALPHA_REPORT"
                 required
-                className="text-lg font-bold h-14"
+                className="new-topic__title-input"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="topicDescription" className="font-black uppercase tracking-widest text-xs">Mission Parameters</Label>
+            <div className="new-topic__field">
+              <Label htmlFor="topicDescription" className="new-topic__label">Mission Parameters</Label>
               <Input
                 id="topicDescription"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="BRIEF DESCRIPTION OF INTEL..."
-                className="h-14 font-bold"
+                className="new-topic__description-input"
               />
             </div>
 
-            <div className="neo-glass-card p-6 flex items-center justify-between gap-6">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  {isPublic ? <Globe className="h-4 w-4 text-green-600" /> : <Lock className="h-4 w-4 text-red-600" />}
-                  <span className="font-black uppercase text-sm tracking-tight">{isPublic ? 'Unencrypted Stream' : 'Secure Channel'}</span>
+            <div className="new-topic__visibility neo-glass-card">
+              <div className="new-topic__visibility-info">
+                <div className="new-topic__visibility-title">
+                  {isPublic ? <Globe size={16} className="new-topic__icon-public" /> : <Lock size={16} className="new-topic__icon-private" />}
+                  <span className="new-topic__visibility-label">{isPublic ? 'Unencrypted Stream' : 'Secure Channel'}</span>
                 </div>
-                <p className="text-[10px] font-bold text-gray-500 uppercase italic">
+                <p className="new-topic__visibility-hint">
                   {isPublic ? 'Visible to all operatives in the grid.' : 'Access restricted to authorized personnel only.'}
                 </p>
               </div>
@@ -126,23 +126,23 @@ export default function NewTopic() {
                 id="topicIsPublic" 
                 checked={isPublic} 
                 onCheckedChange={setIsPublic} 
-                className="scale-150 data-[state=checked]:bg-green-500 data-[state=unchecked]:bg-red-500 border-2 border-black shadow-neo-sm"
+                className="new-topic__visibility-switch"
               />
             </div>
 
             {errorMessage && (
-              <div className="p-4 border-2 border-black bg-red-100 text-red-600 font-black uppercase text-xs shadow-neo-sm flex items-center gap-3">
-                <Zap className="h-4 w-4 fill-red-600" />
+              <div className="new-topic__error">
+                <Zap size={16} className="new-topic__error-icon" />
                 PROTOCOL_ERROR: {errorMessage}
               </div>
             )}
 
-            <div className="pt-4 border-t-4 border-black/5 flex justify-end">
+            <div className="new-topic__actions">
               <Button 
                 type="submit" 
                 disabled={!canSubmit || isSubmitting}
                 size="lg"
-                className="bg-black text-white hover:bg-gray-800 border-2 border-black shadow-neo font-black uppercase tracking-widest px-12 py-8 text-xl"
+                className="new-topic__submit"
               >
                 {isSubmitting ? 'Transmitting...' : 'Broadcast Intel →'}
               </Button>

@@ -1,0 +1,66 @@
+@layer components {
+  .friends-list__message {
+    padding-block: 1rem;
+    text-align: center;
+  }
+
+  .friends-list__error {
+    padding-block: 1rem;
+    color: var(--red-500);
+    text-align: center;
+  }
+
+  .friends-list__card {
+    width: 100%;
+  }
+
+  .friends-list__empty {
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  .friends-list__list > * + * {
+    margin-top: 1rem;
+  }
+
+  .friends-list__item {
+    padding: 0.75rem;
+    border-width: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .friends-list__info {
+    display: flex;
+    align-items: center;
+  }
+
+  .friends-list__info > * + * {
+    margin-left: 0.75rem;
+  }
+
+  .friends-list__name {
+    font-weight: 500;
+  }
+
+  .friends-list__username {
+    line-height: 1.25rem;
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+  }
+
+  .friends-list__remove-button {
+    border-color: var(--red-300);
+    color: var(--red-500);
+  }
+
+  .friends-list__remove-button:hover {
+    color: var(--red-700);
+    background-color: var(--red-50);
+  }
+
+  .friends-list__button-icon {
+    margin-right: 0.25rem;
+  }
+}

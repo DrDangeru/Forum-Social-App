@@ -3,10 +3,11 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
 import { GroupInvitation } from '../types/clientTypes';
 import { useAuth } from '../hooks/useAuth';
-import axios from 'axios';
+import { api } from '../lib/api';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { Mail, Check, X } from 'lucide-react';
 
+import './GroupInvitations.css';
 export default function GroupInvitations() {
   const [invitations, setInvitations] = useState<GroupInvitation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -17,8 +18,8 @@ export default function GroupInvitations() {
     
     try {
       setLoading(true);
-      const response = await axios.get(`/api/groups/invitations/${user.userId}`);
-      setInvitations(response.data);
+      const data = await api.get(`/api/groups/invitations/${user.userId}`);
+      setInvitations(data);
     } catch (error) {
       console.error('Failed to fetch invitations:', error);
     } finally {
@@ -34,7 +35,7 @@ export default function GroupInvitations() {
     try {
       if (!user) return;
       
-      await axios.put(`/api/groups/invitations/${invitationId}`, {
+      await api.put(`/api/groups/invitations/${invitationId}`, {
         userId: user.userId,
         accept
       });
@@ -47,7 +48,7 @@ export default function GroupInvitations() {
   };
 
   if (loading) {
-    return <div className="text-center py-4">Loading invitations...</div>;
+    return <div className="group-invitations__message">Loading invitations...</div>;
   }
 
   if (invitations.length === 0) {
@@ -55,48 +56,48 @@ export default function GroupInvitations() {
   }
 
   return (
-    <Card className="mb-4">
+    <Card className="group-invitations__card">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <Mail className="h-5 w-5" />
+        <CardTitle className="group-invitations__title">
+          <Mail size={20} />
           Group Invitations ({invitations.length})
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-3">
+        <div className="group-invitations__list">
           {invitations.map((invitation) => (
             <div 
               key={invitation.id}
-              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+              className="group-invitations__item"
             >
-              <div className="flex items-center space-x-3">
-                <Avatar className="h-10 w-10">
+              <div className="group-invitations__group-info">
+                <Avatar className="group-invitations__group-avatar">
                   <AvatarImage src={invitation.inviterAvatarUrl || undefined} />
                   <AvatarFallback>
                     {invitation.inviterUsername?.[0]?.toUpperCase() || '?'}
                   </AvatarFallback>
                 </Avatar>
                 <div>
-                  <p className="font-medium">{invitation.groupName}</p>
-                  <p className="text-sm text-gray-500">
+                  <p className="group-invitations__group-name">{invitation.groupName}</p>
+                  <p className="group-invitations__invited-by">
                     Invited by {invitation.inviterUsername}
                   </p>
                 </div>
               </div>
-              <div className="flex space-x-2">
+              <div className="group-invitations__actions">
                 <Button 
                   size="sm"
-                  className="bg-green-500 hover:bg-green-600"
+                  className="group-invitations__accept-button"
                   onClick={() => handleRespond(invitation.id, true)}
                 >
-                  <Check className="h-4 w-4" />
+                  <Check size={16} />
                 </Button>
                 <Button 
                   size="sm"
                   variant="outline"
                   onClick={() => handleRespond(invitation.id, false)}
                 >
-                  <X className="h-4 w-4" />
+                  <X size={16} />
                 </Button>
               </div>
             </div>

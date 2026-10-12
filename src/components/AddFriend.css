@@ -1,0 +1,64 @@
+@layer components {
+  .add-friend__card {
+    width: 100%;
+  }
+
+  .add-friend__search {
+    margin-bottom: 1rem;
+    display: flex;
+  }
+
+  .add-friend__search > * + * {
+    margin-left: 0.5rem;
+  }
+
+  .add-friend__button-icon {
+    margin-right: 0.25rem;
+  }
+
+  .add-friend__message {
+    padding-block: 1rem;
+    text-align: center;
+  }
+
+  .add-friend__error {
+    padding-block: 0.5rem;
+    color: var(--red-500);
+    text-align: center;
+  }
+
+  .add-friend__results > * + * {
+    margin-top: 1rem;
+  }
+
+  .add-friend__results {
+    margin-top: 0.5rem;
+  }
+
+  .add-friend__result {
+    padding: 0.75rem;
+    border-width: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .add-friend__user {
+    display: flex;
+    align-items: center;
+  }
+
+  .add-friend__user > * + * {
+    margin-left: 0.75rem;
+  }
+
+  .add-friend__name {
+    font-weight: 500;
+  }
+
+  .add-friend__username {
+    line-height: 1.25rem;
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+  }
+}

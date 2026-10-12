@@ -4,8 +4,9 @@ import { Avatar } from './ui/avatar';
 import { UserPlus, UserCheck, Clock, Search, Terminal, Zap, ShieldCheck } from 'lucide-react';
 import { Button } from './ui/button';
 import type { BasicProfile, UserSearchProps } from '../types/clientTypes';
-import { cn } from '../lib/utils';
+import { api } from '../lib/api';
 
+import './UserSearch.css';
 export function UserSearch({ onUserSelect, getFriendStatus, className }: UserSearchProps) {
   const [query, setQuery] = useState<string>('');
   const [users, setUsers] = useState<BasicProfile[]>([]);
@@ -21,9 +22,7 @@ export function UserSearch({ onUserSelect, getFriendStatus, className }: UserSea
 
     try {
       setIsLoading(true);
-      const response = await fetch(`/api/users/search?q=${encodeURIComponent(searchQuery)}`);
-      if (!response.ok) throw new Error('Search failed');
-      const data = await response.json();
+      const data = await api.get<BasicProfile[]>(`/api/users/search?q=${encodeURIComponent(searchQuery)}`);
       setUsers(data);
     } catch (error) {
       console.error('Error searching users:', error);
@@ -68,22 +67,22 @@ export function UserSearch({ onUserSelect, getFriendStatus, className }: UserSea
     switch (status) {
       case 'friends':
         return (
-          <div className="px-2 py-1 border-2 border-black bg-green-400 text-[8px] font-black uppercase shadow-neo-sm flex items-center gap-1">
-            <UserCheck className="w-3 h-3" />
+          <div className="user-search__badge-friends">
+            <UserCheck size={12} />
             Active_Contact
           </div>
         );
       case 'sent':
         return (
-          <div className="px-2 py-1 border-2 border-black bg-yellow-400 text-[8px] font-black uppercase shadow-neo-sm flex items-center gap-1">
-            <Clock className="w-3 h-3" />
+          <div className="user-search__badge-pending">
+            <Clock size={12} />
             Uplink_Pending
           </div>
         );
       case 'received':
         return (
-          <div className="px-2 py-1 border-2 border-black bg-purple-400 text-white text-[8px] font-black uppercase shadow-neo-sm flex items-center gap-1">
-            <Zap className="w-3 h-3" />
+          <div className="user-search__badge-incoming">
+            <Zap size={12} />
             Action_Required
           </div>
         );
@@ -93,61 +92,61 @@ export function UserSearch({ onUserSelect, getFriendStatus, className }: UserSea
   };
 
   return (
-    <div className={cn("space-y-6", className)}>
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-black stroke-[3]" />
+    <div className={className ? `user-search ${className}` : "user-search"}>
+      <div className="user-search__search-box">
+        <Search size={20} strokeWidth={3} className="user-search__search-icon" />
         <Input
           type="text"
           placeholder="SEARCH_GRID_BY_CALLSIGN_OR_NODE..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="pl-12 h-14 font-black uppercase tracking-widest text-sm border-4 border-black shadow-neo focus:shadow-none focus:translate-x-[2px] focus:translate-y-[2px] transition-all bg-white"
+          className="user-search__search-input"
         />
       </div>
       
       {isLoading && (
-        <div className="flex items-center justify-center py-4 gap-2">
-          <Terminal className="h-4 w-4 animate-pulse" />
-          <span className="text-[10px] font-black uppercase tracking-widest italic text-gray-400">Scanning sector...</span>
+        <div className="user-search__loading">
+          <Terminal size={16} className="user-search__loading-icon" />
+          <span className="user-search__loading-text">Scanning sector...</span>
         </div>
       )}
 
-      <div className="grid gap-4">
+      <div className="user-search__results">
         {users.map((user) => {
           const status = getFriendStatus?.(user.userId) || 'none';
           return (
             <div
               key={user.userId}
-              className="neo-brutal-card bg-white p-4 group hover:bg-orange-50 transition-all flex items-center justify-between"
+              className="user-search__result neo-brutal-card"
             >
-              <div className="flex items-center gap-4">
-                <div className="border-2 border-black shadow-neo-sm bg-white overflow-hidden transition-transform group-hover:-rotate-3 shrink-0">
-                  <Avatar className="h-12 w-12 rounded-none">
+              <div className="user-search__result-user">
+                <div className="user-search__avatar-frame">
+                  <Avatar className="user-search__avatar">
                     <img
                       src={user.avatarUrl || '/default-avatar.png'}
                       alt={`${user.firstName} ${user.lastName}`}
-                      className="object-cover h-full w-full"
+                      className="user-search__avatar-image"
                     />
                   </Avatar>
                 </div>
-                <div className="min-w-0">
-                  <h3 className="font-black uppercase tracking-tight text-lg group-hover:underline decoration-2">
+                <div className="user-search__result-info">
+                  <h3 className="user-search__result-name">
                     {user.firstName} {user.lastName}
                   </h3>
-                  <p className="text-xs font-bold text-gray-500 italic">@{user.username}</p>
+                  <p className="user-search__result-username">@{user.username}</p>
                 </div>
               </div>
               
-              <div className="flex items-center gap-3">
+              <div className="user-search__result-actions">
                 {status === 'none' && (
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handleUserSelect(user)}
                     disabled={selectedUserId === user.userId}
-                    className="border-2 border-black font-black uppercase text-[10px] shadow-neo-sm hover:bg-black hover:text-white transition-all gap-2"
+                    className="user-search__add-button"
                   >
-                    <UserPlus className="w-4 h-4 stroke-[3]" />
+                    <UserPlus size={16} strokeWidth={3} />
                     {selectedUserId === user.userId ? 'Transmitting...' : 'Establish Uplink'}
                   </Button>
                 )}
@@ -158,9 +157,9 @@ export function UserSearch({ onUserSelect, getFriendStatus, className }: UserSea
         })}
         
         {!isLoading && query && users.length === 0 && (
-          <div className="neo-brutal-card bg-gray-50 border-dashed border-4 border-black/10 py-12 text-center space-y-4">
-            <ShieldCheck className="h-12 w-12 mx-auto text-black/10" />
-            <p className="font-black uppercase text-gray-400 italic">Zero matches in current sector.</p>
+          <div className="user-search__empty neo-brutal-card">
+            <ShieldCheck size={48} className="empty-state__icon" />
+            <p className="user-search__empty-text">Zero matches in current sector.</p>
           </div>
         )}
       </div>

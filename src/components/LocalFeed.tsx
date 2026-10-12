@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { MapPin, Star, MessageSquare, TrendingUp } from 'lucide-react';
 import type {
   RegionalTopicItem,
@@ -8,6 +8,7 @@ import type {
   FollowedTopicsSseData
 } from '../types/clientTypes';
 
+import './LocalFeed.css';
 const LocalFeed: React.FC = () => {
   const [regionalTopics, setRegionalTopics] = useState<RegionalTopicItem[]>([]);
   const [followedTopics, setFollowedTopics] = useState<FollowedTopicItem[]>([]);
@@ -56,42 +57,42 @@ const LocalFeed: React.FC = () => {
   }, []);
 
   return (
-    <div className="space-y-6">
+    <div className="local-feed__root">
       {/* Regional Top Topics - Neo Glass */}
-      <div className="neo-glass-card overflow-hidden">
-        <div className="bg-blue-400 p-3 border-b-2 border-black flex items-center gap-2">
-          <MapPin className="h-4 w-4 text-black fill-white" />
-          <h2 className="text-xs font-black uppercase tracking-widest">Local Pulse: {region || 'Global'}</h2>
+      <div className="local-feed__card neo-glass-card">
+        <div className="local-feed__header-regional">
+          <MapPin size={16} className="local-feed__header-icon-regional" />
+          <h2 className="local-feed__header-title">Local Pulse: {region || 'Global'}</h2>
         </div>
-        <div className="p-4">
+        <div className="local-feed__body">
           {regionalMessage ? (
-            <p className="text-xs font-bold text-gray-600 bg-orange-100 p-2 border border-black mb-2">{regionalMessage}</p>
+            <p className="local-feed__region-message">{regionalMessage}</p>
           ) : regionalTopics.length === 0 ? (
-            <p className="text-xs font-bold text-gray-400 py-4 text-center">Scanning frequencies...</p>
+            <p className="local-feed__scanning">Scanning frequencies...</p>
           ) : (
-            <ul className="space-y-3">
+            <ul className="local-feed__list">
               {regionalTopics.map((topic, index) => (
-                <li key={topic.id} className="group">
+                <li key={topic.id} className="local-feed__entry">
                   <Link 
                     to={`/topics/${topic.id}`}
-                    className="flex items-start gap-3 p-2 border-2 border-transparent hover:border-black hover:bg-white transition-all hover:translate-x-[1px] hover:translate-y-[1px]"
+                    className="local-feed__entry-link"
                   >
-                    <span className="text-sm font-black italic text-blue-600">
+                    <span className="local-feed__rank-regional">
                       {String(index + 1).padStart(2, '0')}
                     </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-black uppercase tracking-tight truncate group-hover:underline">
+                    <div className="local-feed__entry-info">
+                      <p className="local-feed__entry-title">
                         {topic.title}
                       </p>
-                      <div className="flex items-center gap-3 mt-1">
-                        <div className="flex items-center gap-1 text-[10px] font-bold text-gray-500">
-                          <MessageSquare className="h-3 w-3" />
+                      <div className="local-feed__entry-meta">
+                        <div className="local-feed__meta-item">
+                          <MessageSquare size={12} />
                           {topic.postCount}
                         </div>
                         {topic.postCount > 5 && (
-                          <div className="flex items-center gap-1 bg-green-400 border border-black px-1">
-                            <TrendingUp className="h-2 w-2 text-black" />
-                            <span className="text-[8px] font-black uppercase">Hot</span>
+                          <div className="local-feed__hot-badge">
+                            <TrendingUp size={8} className="local-feed__hot-icon" />
+                            <span className="local-feed__hot-label">Hot</span>
                           </div>
                         )}
                       </div>
@@ -104,7 +105,7 @@ const LocalFeed: React.FC = () => {
           {region && (
             <Link 
               to="/regional" 
-              className="text-[10px] font-black uppercase text-blue-600 hover:underline mt-4 block border-t-2 border-black/5 pt-2"
+              className="local-feed__more-regional"
             >
               Expand Search Radius →
             </Link>
@@ -113,38 +114,38 @@ const LocalFeed: React.FC = () => {
       </div>
 
       {/* Followed Topics - Neo Glass */}
-      <div className="neo-glass-card overflow-hidden">
-        <div className="bg-yellow-400 p-3 border-b-2 border-black flex items-center gap-2">
-          <Star className="h-4 w-4 text-black fill-black" />
-          <h2 className="text-xs font-black uppercase tracking-widest">Watching</h2>
+      <div className="local-feed__card neo-glass-card">
+        <div className="local-feed__header-followed">
+          <Star size={16} className="local-feed__header-icon-followed" />
+          <h2 className="local-feed__header-title">Watching</h2>
         </div>
-        <div className="p-4">
+        <div className="local-feed__body">
           {followedTopics.length === 0 ? (
-            <div className="text-center py-6 border-2 border-dashed border-black/10">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">No active surveillance.</p>
+            <div className="local-feed__empty">
+              <p className="local-feed__empty-text">No active surveillance.</p>
             </div>
           ) : (
-            <ul className="space-y-3">
+            <ul className="local-feed__list">
               {followedTopics.map((topic, index) => (
-                <li key={topic.id} className="group">
+                <li key={topic.id} className="local-feed__entry">
                   <Link 
                     to={`/topics/${topic.id}`}
-                    className="flex items-start gap-3 p-2 border-2 border-transparent hover:border-black hover:bg-white transition-all hover:translate-x-[1px] hover:translate-y-[1px]"
+                    className="local-feed__entry-link"
                   >
-                    <span className="text-sm font-black italic text-yellow-600">
+                    <span className="local-feed__rank-followed">
                       #{index + 1}
                     </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-black uppercase tracking-tight truncate group-hover:underline">
+                    <div className="local-feed__entry-info">
+                      <p className="local-feed__entry-title">
                         {topic.title}
                       </p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <div className="flex items-center gap-1 text-[10px] font-bold text-gray-500">
-                          <MessageSquare className="h-3 w-3" />
+                      <div className="local-feed__entry-meta-followed">
+                        <div className="local-feed__meta-item">
+                          <MessageSquare size={12} />
                           {topic.postCount}
                         </div>
                         {topic.newPosts && topic.newPosts > 0 && (
-                          <span className="bg-red-500 text-white text-[8px] font-black uppercase px-1 border border-black animate-pulse">
+                          <span className="local-feed__new-badge">
                             {topic.newPosts} NEW
                           </span>
                         )}
@@ -157,7 +158,7 @@ const LocalFeed: React.FC = () => {
           )}
           <Link 
             to="/topics" 
-            className="text-[10px] font-black uppercase text-yellow-600 hover:underline mt-4 block border-t-2 border-black/5 pt-2"
+            className="local-feed__more-followed"
           >
             Access All Topics →
           </Link>

@@ -1,0 +1,200 @@
+@layer components {
+  .new-topic__page {
+    margin-inline: auto;
+    padding-inline: 1rem;
+    padding-block: 3rem;
+    padding-bottom: 6rem;
+    max-width: 48rem;
+  }
+
+  .new-topic__page > * + * {
+    margin-top: 2rem;
+  }
+
+  .new-topic__back-button {
+    border-width: 2px;
+    border-color: var(--black);
+    transition: var(--transition-all);
+    line-height: 1rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    box-shadow: var(--shadow-neo-sm);
+    gap: 0.5rem;
+  }
+
+  .new-topic__back-button:hover {
+    background-color: var(--yellow-400);
+  }
+
+  .new-topic__card {
+    background-color: var(--white);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .new-topic__card-header {
+    padding: 1.5rem;
+    border-color: var(--black);
+    border-bottom-width: 4px;
+    background-color: var(--yellow-400);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    z-index: 10;
+  }
+
+  .new-topic__title {
+    line-height: 2.5rem;
+    font-size: 2.25rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: -0.05em;
+    font-style: italic;
+  }
+
+  .new-topic__subtitle {
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: color-mix(in srgb, var(--black) 60%, transparent);
+  }
+
+  .new-topic__card-body {
+    padding: 2rem;
+  }
+
+  .new-topic__form > * + * {
+    margin-top: 2rem;
+  }
+
+  .new-topic__field > * + * {
+    margin-top: 0.5rem;
+  }
+
+  .new-topic__label {
+    line-height: 1rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.75rem;
+  }
+
+  .new-topic__title-input {
+    line-height: 1.75rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+    height: 3.5rem;
+  }
+
+  .new-topic__description-input {
+    height: 3.5rem;
+    font-weight: 700;
+  }
+
+  .new-topic__visibility {
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+
+  .new-topic__visibility-info > * + * {
+    margin-top: 0.25rem;
+  }
+
+  .new-topic__visibility-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .new-topic__icon-public {
+    color: var(--green-600);
+  }
+
+  .new-topic__icon-private {
+    color: var(--red-600);
+  }
+
+  .new-topic__visibility-label {
+    line-height: 1.25rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.875rem;
+    letter-spacing: -0.025em;
+  }
+
+  .new-topic__visibility-hint {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--gray-500);
+    text-transform: uppercase;
+    font-style: italic;
+  }
+
+  .new-topic__visibility-switch {
+    border-width: 2px;
+    border-color: var(--black);
+    box-shadow: var(--shadow-neo-sm);
+    scale: 1.5;
+  }
+
+  .new-topic__visibility-switch[data-state='checked'] {
+    background-color: var(--green-500);
+  }
+
+  .new-topic__visibility-switch[data-state='unchecked'] {
+    background-color: var(--red-500);
+  }
+
+  .new-topic__error {
+    padding: 1rem;
+    border-width: 2px;
+    border-color: var(--black);
+    line-height: 1rem;
+    background-color: var(--red-100);
+    color: var(--red-600);
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    box-shadow: var(--shadow-neo-sm);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .new-topic__error-icon {
+    fill: var(--red-600);
+  }
+
+  .new-topic__actions {
+    border-color: color-mix(in srgb, var(--black) 5%, transparent);
+    padding-top: 1rem;
+    border-top-width: 4px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .new-topic__submit {
+    border-width: 2px;
+    border-color: var(--black);
+    padding-inline: 3rem;
+    padding-block: 2rem;
+    line-height: 1.75rem;
+    background-color: var(--black);
+    color: var(--white);
+    box-shadow: var(--shadow-neo);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 1.25rem;
+  }
+
+  .new-topic__submit:hover {
+    background-color: var(--gray-800);
+  }
+}

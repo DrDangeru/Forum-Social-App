@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { Button } from './ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { useAuth } from '../hooks/useAuth';
-import axios from 'axios';
+import { api } from '../lib/api';
 import { 
   Bell, 
   UserPlus, 
@@ -15,8 +15,8 @@ import {
   Zap
 } from 'lucide-react';
 import { AlertItem, AlertsResponse } from '../types/clientTypes';
-import { cn } from '../lib/utils';
 
+import './Alerts.css';
 const Alerts: React.FC = () => {
   const { user } = useAuth();
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
@@ -29,13 +29,13 @@ const Alerts: React.FC = () => {
     
     try {
       setLoading(true);
-      const response = await axios.get<AlertsResponse>('/api/alerts');
-      setAlerts(response.data.alerts);
+      const data = await api.get<AlertsResponse>('/api/alerts');
+      setAlerts(data.alerts);
       setCounts({
-        friendRequests: response.data.counts.friendRequests,
-        groupInvitations: response.data.counts.groupInvitations,
-        topicUpdates: response.data.counts.topicUpdates || 0,
-        total: response.data.counts.total
+        friendRequests: data.counts.friendRequests,
+        groupInvitations: data.counts.groupInvitations,
+        topicUpdates: data.counts.topicUpdates || 0,
+        total: data.counts.total
       });
     } catch (error) {
       console.error('Failed to fetch alerts:', error);
@@ -51,7 +51,7 @@ const Alerts: React.FC = () => {
   const handleAcceptFriendRequest = async (requestId: string) => {
     try {
       setActionLoading(requestId);
-      await axios.post(`/api/alerts/friend-request/${requestId}/accept`);
+      await api.post(`/api/alerts/friend-request/${requestId}/accept`);
       setAlerts(prev => prev.filter(a => a.id !== `fr_${requestId}`));
       setCounts(prev => ({ ...prev, friendRequests: prev.friendRequests - 1, total: prev.total - 1 }));
     } catch (error) {
@@ -64,7 +64,7 @@ const Alerts: React.FC = () => {
   const handleDeclineFriendRequest = async (requestId: string) => {
     try {
       setActionLoading(requestId);
-      await axios.post(`/api/alerts/friend-request/${requestId}/decline`);
+      await api.post(`/api/alerts/friend-request/${requestId}/decline`);
       setAlerts(prev => prev.filter(a => a.id !== `fr_${requestId}`));
       setCounts(prev => ({ ...prev, friendRequests: prev.friendRequests - 1, total: prev.total - 1 }));
     } catch (error) {
@@ -77,7 +77,7 @@ const Alerts: React.FC = () => {
   const handleAcceptGroupInvitation = async (invitationId: string) => {
     try {
       setActionLoading(invitationId);
-      await axios.post(`/api/alerts/group-invitation/${invitationId}/accept`);
+      await api.post(`/api/alerts/group-invitation/${invitationId}/accept`);
       setAlerts(prev => prev.filter(a => a.id !== `gi_${invitationId}`));
       setCounts(prev => ({ ...prev, groupInvitations: prev.groupInvitations - 1, total: prev.total - 1 }));
     } catch (error) {
@@ -90,7 +90,7 @@ const Alerts: React.FC = () => {
   const handleDeclineGroupInvitation = async (invitationId: string) => {
     try {
       setActionLoading(invitationId);
-      await axios.post(`/api/alerts/group-invitation/${invitationId}/decline`);
+      await api.post(`/api/alerts/group-invitation/${invitationId}/decline`);
       setAlerts(prev => prev.filter(a => a.id !== `gi_${invitationId}`));
       setCounts(prev => ({ ...prev, groupInvitations: prev.groupInvitations - 1, total: prev.total - 1 }));
     } catch (error) {
@@ -103,13 +103,13 @@ const Alerts: React.FC = () => {
   const getAlertIcon = (type: string) => {
     switch (type) {
       case 'friend_request':
-        return <UserPlus className="h-5 w-5 text-blue-500" />;
+        return <UserPlus size={20} className="alerts__icon-friend" />;
       case 'group_invitation':
-        return <Users className="h-5 w-5 text-purple-500" />;
+        return <Users size={20} className="alerts__icon-group" />;
       case 'topic_update':
-        return <MessageSquare className="h-5 w-5 text-green-500" />;
+        return <MessageSquare size={20} className="alerts__icon-topic" />;
       default:
-        return <Bell className="h-5 w-5 text-gray-500" />;
+        return <Bell size={20} className="alerts__icon-default" />;
     }
   };
 
@@ -132,24 +132,22 @@ const Alerts: React.FC = () => {
     
     if (alert.type === 'friend_request') {
       return (
-        <div className="alert-actions">
+        <div>
           <Button 
             size="sm" 
-            className="accept-btn"
             onClick={() => handleAcceptFriendRequest(alert.relatedId!.toString())}
             disabled={isLoading}
           >
-            <Check className="h-4 w-4" />
+            <Check size={16} />
             Accept
           </Button>
           <Button 
             size="sm" 
             variant="outline"
-            className="decline-btn"
             onClick={() => handleDeclineFriendRequest(alert.relatedId!.toString())}
             disabled={isLoading}
           >
-            <X className="h-4 w-4" />
+            <X size={16} />
             Decline
           </Button>
         </div>
@@ -158,24 +156,22 @@ const Alerts: React.FC = () => {
 
     if (alert.type === 'group_invitation') {
       return (
-        <div className="alert-actions">
+        <div>
           <Button 
             size="sm" 
-            className="accept-btn"
             onClick={() => handleAcceptGroupInvitation(alert.relatedId!.toString())}
             disabled={isLoading}
           >
-            <Check className="h-4 w-4" />
+            <Check size={16} />
             Join
           </Button>
           <Button 
             size="sm" 
             variant="outline"
-            className="decline-btn"
             onClick={() => handleDeclineGroupInvitation(alert.relatedId!.toString())}
             disabled={isLoading}
           >
-            <X className="h-4 w-4" />
+            <X size={16} />
             Decline
           </Button>
         </div>
@@ -185,7 +181,7 @@ const Alerts: React.FC = () => {
     if (alert.type === 'topic_update') {
       return (
         <Link to={`/topics/${alert.relatedId}`}>
-          <Button size="sm" variant="outline" className="view-btn">
+          <Button size="sm" variant="outline">
             View Topic
           </Button>
         </Link>
@@ -197,104 +193,104 @@ const Alerts: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="container mx-auto p-8 flex flex-col items-center justify-center min-h-[400px] gap-4">
-        <RefreshCw className="h-12 w-12 animate-spin text-black" />
-        <p className="font-black uppercase tracking-widest italic">Signals...Topics</p>
+      <div className="alerts__loading container">
+        <RefreshCw size={48} className="alerts__loading-icon" />
+        <p className="alerts__loading-text">Signals...Topics</p>
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto p-4 max-w-5xl space-y-8 pb-20">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 bg-white border-4 border-black p-8 shadow-neo relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-yellow-400 border-b-2 border-l-2 border-black -mr-16 -mt-16 rotate-45" />
+    <div className="alerts__page container">
+      <div className="page-header">
+        <div className="corner-accent corner-accent--yellow" />
         <div>
-          <h1 className="text-5xl font-black uppercase tracking-tighter italic mb-2 flex items-center gap-3">
-            <Bell className="h-10 w-10 stroke-[3]" />
+          <h1 className="alerts__title">
+            <Bell size={40} strokeWidth={3} />
             Alerts
           </h1>
-          <p className="font-bold text-gray-600 uppercase tracking-widest text-xs">Real-time intelligence and incoming protocols</p>
+          <p className="alerts__subtitle">Real-time intelligence and incoming protocols</p>
         </div>
         <Button 
           variant="outline" 
           size="lg" 
           onClick={fetchAlerts}
-          className="border-2 border-black font-black uppercase tracking-widest shadow-neo-sm hover:bg-yellow-400 relative z-10"
+          className="alerts__sync-button"
         >
-          <RefreshCw className="h-4 w-4 mr-2 stroke-[3]" />
+          <RefreshCw size={16} strokeWidth={3} className="alerts__sync-icon" />
           Sync
         </Button>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+      <div className="alerts__summary">
         {[
-          { label: 'Recruits', count: counts.friendRequests, icon: UserPlus, color: 'bg-blue-400' },
-          { label: 'Intel', count: counts.topicUpdates, icon: MessageSquare, color: 'bg-green-400' },
-          { label: 'Ops', count: counts.groupInvitations, icon: Users, color: 'bg-purple-400' }
+          { label: 'Recruits', count: counts.friendRequests, icon: UserPlus, color: 'alerts__summary-icon-box--recruits' },
+          { label: 'Intel', count: counts.topicUpdates, icon: MessageSquare, color: 'alerts__summary-icon-box--intel' },
+          { label: 'Ops', count: counts.groupInvitations, icon: Users, color: 'alerts__summary-icon-box--ops' }
         ].map((item, i) => (
-          <div key={i} className="neo-brutal-card bg-white p-6 flex items-center gap-4 group hover:-translate-rotate-1 transition-all">
-            <div className={cn("p-3 border-2 border-black shadow-neo-sm", item.color)}>
-              <item.icon className="h-6 w-6 text-black" />
+          <div key={i} className="alerts__summary-card neo-brutal-card">
+            <div className={`alerts__summary-icon-box ${item.color}`}>
+              <item.icon className="alerts__summary-icon" />
             </div>
             <div>
-              <div className="text-3xl font-black">{item.count}</div>
-              <div className="text-[10px] font-black uppercase text-gray-500 tracking-widest">{item.label}</div>
+              <div className="alerts__summary-count">{item.count}</div>
+              <div className="alerts__summary-label">{item.label}</div>
             </div>
           </div>
         ))}
       </div>
 
       {/* Alerts List */}
-      <div className="neo-brutal-card bg-white overflow-hidden">
-        <div className="bg-black text-white p-4 border-b-2 border-black flex items-center justify-between">
-          <h2 className="font-black uppercase tracking-widest italic flex items-center gap-2 text-sm">
-            <Zap className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+      <div className="alerts__feed neo-brutal-card">
+        <div className="alerts__feed-header">
+          <h2 className="alerts__feed-title">
+            <Zap size={16} className="alerts__feed-title-icon" />
             Active Feed
           </h2>
-          <span className="text-[10px] font-black uppercase bg-white text-black px-2 py-0.5">{alerts.length} NOTIFICATIONS</span>
+          <span className="alerts__feed-count">{alerts.length} NOTIFICATIONS</span>
         </div>
         
-        <div className="divide-y-2 divide-black/5">
+        <div className="alerts__feed-list">
           {alerts.length === 0 ? (
-            <div className="py-20 text-center space-y-4">
-              <div className="w-20 h-20 mx-auto border-4 border-dashed border-black/10 flex items-center justify-center rotate-12">
-                <Bell className="h-10 w-10 text-black/10" />
+            <div className="alerts__empty">
+              <div className="empty-state__icon-box">
+                <Bell size={40} className="alerts__empty-icon" />
               </div>
-              <p className="font-black uppercase text-gray-400 italic text-xl">Static on all channels.</p>
-              <p className="font-bold text-gray-400 text-sm">You're fully up to date, operative.</p>
+              <p className="alerts__empty-title">Static on all channels.</p>
+              <p className="alerts__empty-text">You're fully up to date, operative.</p>
             </div>
           ) : (
             alerts.map((alert) => (
-              <div key={alert.id} className="p-6 hover:bg-orange-50/30 transition-colors flex items-start gap-6 group">
-                <div className="shrink-0 mt-1">
-                  <div className="p-2 border-2 border-black bg-white shadow-neo-sm group-hover:shadow-none group-hover:translate-x-[1px] group-hover:translate-y-[1px] transition-all">
+              <div key={alert.id} className="alerts__alert">
+                <div className="alerts__alert-icon-wrap">
+                  <div className="alerts__alert-icon-box">
                     {getAlertIcon(alert.type)}
                   </div>
                 </div>
                 
-                <div className="flex-1 min-w-0 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-3">
+                <div className="alerts__alert-body">
+                  <div className="alerts__alert-top">
+                    <div className="alerts__alert-user">
                       {alert.fromAvatarUrl && (
-                        <div className="border-2 border-black overflow-hidden shadow-neo-sm h-10 w-10">
-                          <Avatar className="rounded-none h-full w-full">
-                            <AvatarImage src={alert.fromAvatarUrl} className="rounded-none" />
-                            <AvatarFallback className="rounded-none bg-yellow-400 font-black">
+                        <div className="alerts__avatar-frame">
+                          <Avatar className="alerts__avatar">
+                            <AvatarImage src={alert.fromAvatarUrl} />
+                            <AvatarFallback className="alerts__avatar-fallback">
                               {alert.fromUsername?.[0]?.toUpperCase() || '?'}
                             </AvatarFallback>
                           </Avatar>
                         </div>
                       )}
                       <div>
-                        <p className="font-black uppercase tracking-tight text-lg leading-none">{alert.message}</p>
-                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{formatTime(alert.createdAt)}</span>
+                        <p className="alerts__message">{alert.message}</p>
+                        <span className="alerts__time">{formatTime(alert.createdAt)}</span>
                       </div>
                     </div>
                   </div>
                   
                   {/* Action Area */}
-                  <div className="flex items-center gap-3">
+                  <div className="alerts__alert-user">
                     {renderAlertActions(alert)}
                   </div>
                 </div>
