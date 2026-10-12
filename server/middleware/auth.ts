@@ -4,9 +4,10 @@ import jwt, { SignOptions } from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import process from 'process';
 import type { AuthRequest, JwtUserPayload } from '../types/types.js';
+export type { AuthRequest };
 
 // Load environment variables early
-dotenv.config();
+dotenv.config({ quiet: true });
 
 // --- Configuration Loading (Ideally in a separate config file/module) ---
 

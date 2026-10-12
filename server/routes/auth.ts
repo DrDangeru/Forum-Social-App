@@ -9,7 +9,7 @@ import cookieParser from 'cookie-parser';
 
 const MAX_LOGIN_HISTORY = 20;
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 /* global process */
 

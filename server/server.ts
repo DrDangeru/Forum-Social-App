@@ -24,7 +24,7 @@ import process from 'node:process';
 import cookieParser from 'cookie-parser'; // Import express cookie-parser
 
 // Load environment variables
-dotenv.config();
+dotenv.config({ quiet: true });
 
 // Configure ES modules path resolution
 const __filename = fileURLToPath(import.meta.url);
@@ -43,7 +43,7 @@ app.use((req: Request, _res: Response, next) => {
 // Configure Multer storage
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
-    const userId = _req.params.userId;
+    const userId = _req.params.userId as string;
     const uploadPath = path.join(__dirname, 'uploads', userId);
     
     fs.mkdirSync(uploadPath, { recursive: true });
@@ -366,7 +366,7 @@ app.post('/api/upload/:userId', verifyToken, async (req: AuthRequest, res: Respo
 
 app.get('/api/files/:userId', (req: Request, res: Response) => {
   try {
-    const userId = req.params.userId;
+    const userId = req.params.userId as string;
     const files = dbHelpers.userFiles.getByUserId((userId));
     
     res.json(files);
@@ -377,7 +377,7 @@ app.get('/api/files/:userId', (req: Request, res: Response) => {
 
 app.delete('/api/files/:fileId', (req: Request, res: Response) => {
   try {
-    const { fileId } = req.params;
+    const { fileId } = req.params as { fileId: string };
     
     // Get the file info to delete the physical file later
     const fileInfo = dbHelpers.userFiles.getById(fileId) as {

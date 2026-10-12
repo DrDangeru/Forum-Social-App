@@ -10,7 +10,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Create uploads directory if it doesn't exist
-const uploadsDir = path.join(__dirname, '../../uploads');
+const uploadsDir = path.join(__dirname, '../uploads');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
@@ -18,7 +18,7 @@ if (!fs.existsSync(uploadsDir)) {
 // Configure storage
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => { // not using _req and _file so this is ok
-    const userId = _req.params.userId; // sets up user
+    const userId = _req.params.userId as string; // sets up user
     const userDir = path.join(uploadsDir, userId); // sets up user directory
     
     // Create user directory if it doesn't exist

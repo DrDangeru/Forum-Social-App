@@ -391,7 +391,7 @@ router.post('/', (req: Request, res: Response) => {
 // Add a post to a topic
 router.post('/:topicId/posts', uploadSingleImage, async (req: Request, res: Response) => {
   try {
-    const { topicId } = req.params;
+    const { topicId } = req.params as { topicId: string };
     const { content, createdBy } = req.body;
 
     const authUserId = (req as AuthRequest).user?.userId;

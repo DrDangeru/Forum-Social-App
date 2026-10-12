@@ -8,7 +8,7 @@ const router = express.Router();
 // Get user profile information
 router.get('/:userId', (req: Request, res: Response) => {
   try {
-    const { userId } = req.params;
+    const { userId } = req.params as { userId: string };
     
     // Check if user exists
     const user = dbHelpers.users.getById(userId) as User;
@@ -74,7 +74,7 @@ router.get('/:userId', (req: Request, res: Response) => {
 // Update profile details
 router.put('/:userId', (req: Request, res: Response) => {
   try {
-    const { userId } = req.params;
+    const { userId } = req.params as { userId: string };
     const profileData = req.body;
     
     console.log('Profile update request received for user:', userId);
