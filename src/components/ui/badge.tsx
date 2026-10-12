@@ -1,12 +1,10 @@
-import { type VariantProps } from "class-variance-authority";
-import { cn } from "../../lib/utils";
 import React from "react";
-import { badgeVariants } from "./badge-variants";
+import { badgeVariants, type BadgeVariant, type BadgeSize } from "./badge-variants";
 
 export function Badge(
-  { className, variant, ...props }: React.HTMLAttributes<HTMLDivElement> & VariantProps<typeof badgeVariants>
+  { className, variant, size, ...props }: React.HTMLAttributes<HTMLDivElement> & { variant?: BadgeVariant; size?: BadgeSize }
 ) {
   return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props} />
+    <div className={badgeVariants({ variant, size, className })} {...props} />
   );
 }

@@ -1,27 +1,29 @@
-import { cva } from "class-variance-authority";
+import './badge.css';
 
-export const badgeVariants = cva(
-  `inline-flex items-center rounded-none transition-all focus:outline-none focus:ring-2 focus:ring-black
-   focus:ring-offset-2 border-2 border-black font-black uppercase tracking-widest`,
+export type BadgeVariant =
+  | 'default'
+  | 'secondary'
+  | 'destructive'
+  | 'outline'
+  | 'glass'
+  | 'success'
+  | 'warning';
+
+export type BadgeSize = 'default' | 'lg';
+
+export function badgeVariants(
   {
-    variants: {
-      variant: {
-        default: "bg-yellow-400 text-black shadow-neo-sm",
-        secondary: "bg-purple-400 text-black shadow-neo-sm",
-        destructive: "bg-red-500 text-white shadow-neo-sm",
-        outline: "bg-white text-black shadow-neo-sm",
-        glass: "bg-white/30 backdrop-blur-md text-black shadow-neo-sm",
-        success: "bg-green-500 text-white shadow-neo-sm",
-        warning: "bg-orange-500 text-white shadow-neo-sm",
-      },
-      size: {
-        default: "px-2 py-0.5 text-[10px]",
-        lg: "px-3 py-1 text-xs",
-      }
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  }
-);
+    variant = 'default',
+    size = 'default',
+    className
+  }: { variant?: BadgeVariant; size?: BadgeSize; className?: string } = {}
+): string {
+  return [
+    'badge',
+    variant !== 'default' && `badge--${variant}`,
+    size !== 'default' && `badge--${size}`,
+    className
+  ]
+    .filter(Boolean)
+    .join(' ');
+}

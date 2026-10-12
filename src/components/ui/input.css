@@ -1,0 +1,41 @@
+@layer ui {
+  .input {
+    display: flex;
+    width: 100%;
+    height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 2px solid var(--black);
+    background-color: var(--white);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    box-shadow: var(--shadow-neo-sm);
+    transition: var(--transition-all);
+  }
+
+  .input::file-selector-button {
+    border: 0;
+    background-color: transparent;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+  }
+
+  .input::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .input:focus {
+    translate: 1px 1px;
+    box-shadow: none;
+  }
+
+  .input:focus-visible {
+    outline: 2px solid var(--black);
+    outline-offset: 2px;
+  }
+
+  .input:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}

@@ -1,0 +1,56 @@
+@layer ui {
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.5rem;
+    border: 2px solid var(--black);
+    background-color: var(--yellow-400);
+    color: var(--black);
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    box-shadow: var(--shadow-neo-sm);
+    transition: var(--transition-all);
+  }
+
+  .badge:focus {
+    outline: 2px solid var(--black);
+    outline-offset: 2px;
+  }
+
+  .badge--secondary {
+    background-color: var(--purple-400);
+  }
+
+  .badge--destructive {
+    background-color: var(--red-500);
+    color: var(--white);
+  }
+
+  .badge--outline {
+    background-color: var(--white);
+  }
+
+  .badge--glass {
+    background-color: color-mix(in srgb, var(--white) 30%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  .badge--success {
+    background-color: var(--green-500);
+    color: var(--white);
+  }
+
+  .badge--warning {
+    background-color: var(--orange-500);
+    color: var(--white);
+  }
+
+  .badge--lg {
+    padding: 0.25rem 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+}

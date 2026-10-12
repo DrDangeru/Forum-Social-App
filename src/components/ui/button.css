@@ -1,0 +1,111 @@
+@layer ui {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    height: 2.5rem;
+    padding: 0.5rem 1rem;
+    border: 2px solid var(--black);
+    background-color: var(--yellow-400);
+    color: var(--black);
+    font-weight: 700;
+    box-shadow: var(--shadow-neo);
+    transition: var(--transition-all);
+  }
+
+  .btn:hover {
+    background-color: var(--yellow-300);
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--black);
+    outline-offset: 2px;
+  }
+
+  .btn:active {
+    translate: 2px 2px;
+    box-shadow: none;
+  }
+
+  .btn:disabled {
+    pointer-events: none;
+    opacity: 0.6;
+  }
+
+  .btn--destructive {
+    background-color: var(--red-500);
+    color: var(--white);
+  }
+
+  .btn--destructive:hover {
+    background-color: var(--red-400);
+  }
+
+  .btn--outline {
+    background-color: var(--white);
+    color: var(--black);
+  }
+
+  .btn--outline:hover {
+    background-color: var(--gray-100);
+  }
+
+  .btn--secondary {
+    background-color: var(--purple-500);
+    color: var(--white);
+  }
+
+  .btn--secondary:hover {
+    background-color: var(--purple-400);
+  }
+
+  .btn--ghost {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .btn--ghost:hover {
+    background-color: color-mix(in srgb, var(--black) 5%, transparent);
+  }
+
+  .btn--link {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--color-primary);
+    text-underline-offset: 4px;
+  }
+
+  .btn--link:hover {
+    background-color: transparent;
+    text-decoration: underline;
+  }
+
+  .btn--glass {
+    background-color: color-mix(in srgb, var(--white) 70%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: var(--black);
+  }
+
+  .btn--glass:hover {
+    background-color: color-mix(in srgb, var(--white) 80%, transparent);
+  }
+
+  .btn--sm {
+    height: 2.25rem;
+    padding: 0 0.75rem;
+  }
+
+  .btn--lg {
+    height: 3rem;
+    padding: 0 2rem;
+  }
+
+  .btn--xs {
+    height: 1.25rem;
+    padding: 0 0.5rem;
+  }
+}

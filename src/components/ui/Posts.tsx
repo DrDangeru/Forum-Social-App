@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { Textarea } from './textarea';
 import { Button } from './button';
 import type { Post, PostsProps } from '../../types/clientTypes';
+import './Posts.css';
 
 export const Posts: React.FC<PostsProps> = ({
   posts,
@@ -64,31 +65,31 @@ export const Posts: React.FC<PostsProps> = ({
   };
 
   return (
-    <div className="space-y-10">
-      <div className="grid grid-cols-1 gap-10">
+    <div className="posts">
+      <div className="posts__list">
         {posts.map((post) => (
-          <div key={post.postId} className="neo-brutal-card bg-white overflow-hidden flex flex-col group transition-all hover:-translate-y-1">
-            <div className="flex flex-row items-center gap-4 p-4 border-b-2 border-black bg-gray-50/50">
-              <div className="border-2 border-black shadow-neo-sm bg-white overflow-hidden transition-transform group-hover:-rotate-3">
-                <Avatar className="h-10 w-10 rounded-none border-none shadow-none">
+          <div key={post.postId} className="posts__item neo-brutal-card">
+            <div className="posts__header">
+              <div className="posts__avatar-frame">
+                <Avatar className="posts__avatar">
                   {post.authorAvatarUrl ? (
-                    <AvatarImage src={post.authorAvatarUrl} alt={post.authorUsername || ''} className="rounded-none" />
+                    <AvatarImage src={post.authorAvatarUrl} alt={post.authorUsername || ''} />
                   ) : (
-                    <AvatarFallback className="rounded-none bg-orange-400 font-black text-xs">
+                    <AvatarFallback className="posts__avatar-fallback">
                       {post.authorUsername?.[0]?.toUpperCase() || 'U'}
                     </AvatarFallback>
                   )}
                 </Avatar>
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between">
-                  <span className="font-black uppercase tracking-tight text-sm hover:underline decoration-2 cursor-pointer">@{post.authorUsername}</span>
-                  <div className="flex items-center gap-2">
+              <div className="posts__meta">
+                <div className="posts__meta-row">
+                  <span className="posts__author">@{post.authorUsername}</span>
+                  <div className="posts__meta-side">
                     {post.updatedAt !== post.createdAt && (
-                      <div className="px-2 py-0.5 border border-black bg-purple-100 text-[8px] font-black uppercase shadow-neo-sm">EDITED</div>
+                      <div className="posts__edited-badge">EDITED</div>
                     )}
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-1">
-                      <Calendar className="h-3 w-3" />
+                    <span className="posts__date">
+                      <Calendar size={12} />
                       {new Date(post.createdAt).toLocaleDateString()}
                     </span>
                   </div>
@@ -96,45 +97,45 @@ export const Posts: React.FC<PostsProps> = ({
               </div>
             </div>
 
-            <div className="p-6 space-y-6">
+            <div className="posts__body">
               {editingPostId === post.postId ? (
-                <div className="space-y-4">
-                  <div className="relative">
-                    <div className="absolute -top-3 left-4 bg-white px-2 border-2 border-black text-[10px] font-black uppercase tracking-widest">Edit Log</div>
+                <div className="posts__edit">
+                  <div className="posts__field">
+                    <div className="posts__field-label">Edit Log</div>
                     <Textarea
                       value={editContent}
                       onChange={(e) => setEditContent(e.target.value)}
-                      className="min-h-[120px] rounded-none border-2 border-black shadow-neo-sm focus:shadow-none focus:translate-x-[1px] focus:translate-y-[1px] transition-all font-bold p-4"
+                      className="posts__textarea"
                       rows={3}
                     />
                   </div>
-                  <div className="flex justify-end gap-3">
+                  <div className="posts__actions">
                     <Button
                       onClick={() => setEditingPostId(null)}
                       variant="ghost"
                       size="sm"
-                      className="font-black uppercase text-xs"
+                      className="posts__cancel"
                     >
                       Cancel
                     </Button>
                     <Button
                       onClick={() => handleSaveEdit(post.postId)}
                       disabled={loading || !editContent.trim()}
-                      className="bg-black text-white hover:bg-gray-800 border-2 border-black shadow-neo-sm font-black uppercase text-xs px-6 flex items-center gap-2"
+                      className="posts__save"
                     >
-                      <Save className="h-3 w-3" /> Save Changes
+                      <Save size={12} /> Save Changes
                     </Button>
                   </div>
                 </div>
               ) : (
-                <div className="space-y-6">
-                  <p className="text-lg font-bold leading-tight whitespace-pre-wrap">{post.content}</p>
+                <div className="posts__view">
+                  <p className="posts__content">{post.content}</p>
                   {post.imageUrl && (
-                    <div className="border-4 border-black shadow-neo-sm overflow-hidden bg-black transition-transform hover:rotate-1">
+                    <div className="posts__image-frame">
                       <img
                         src={post.imageUrl}
                         alt="Post attachment"
-                        className="w-full h-auto max-h-[500px] object-cover opacity-90 hover:opacity-100 transition-opacity"
+                        className="posts__image"
                       />
                     </div>
                   )}
@@ -142,24 +143,24 @@ export const Posts: React.FC<PostsProps> = ({
               )}
 
               {user && post.posterId === user.userId && !editingPostId && (
-                <div className="flex items-center gap-3 pt-4 border-t-2 border-black/5">
+                <div className="posts__owner-actions">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handleEditClick(post)}
-                    className="border-2 border-black shadow-neo-sm font-black uppercase text-[10px] hover:bg-yellow-400 gap-2"
+                    className="posts__edit-button"
                   >
-                    <Edit3 className="h-3 w-3 stroke-[3]" /> Edit Log
+                    <Edit3 size={12} strokeWidth={3} /> Edit Log
                   </Button>
-                  <label className="flex items-center gap-2 px-3 py-1.5 border-2 border-black bg-white hover:bg-orange-50 cursor-pointer shadow-neo-sm active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all group">
+                  <label className="posts__upload">
                     <input
                       type="file"
                       accept="image/*"
-                      className="hidden"
+                      className="posts__file-input"
                       onChange={(e) => handleImageUpload(post.postId, e)}
                     />
-                    <Upload className="h-3 w-3 stroke-[3] group-hover:rotate-12 transition-transform" />
-                    <span className="text-[10px] font-black uppercase">Add Intel Asset</span>
+                    <Upload size={12} strokeWidth={3} className="posts__upload-icon" />
+                    <span className="posts__upload-label">Add Intel Asset</span>
                   </label>
                 </div>
               )}
@@ -169,50 +170,50 @@ export const Posts: React.FC<PostsProps> = ({
       </div>
 
       {allowNewPosts && user && (
-        <div className="mt-12 neo-brutal-card bg-white overflow-hidden flex flex-col border-l-8 border-l-green-500">
-          <div className="bg-black text-white p-4 border-b-2 border-black flex items-center gap-2">
-            <Terminal className="h-4 w-4" />
-            <h3 className="font-black uppercase tracking-widest text-xs">Establish New Transmission</h3>
+        <div className="posts__composer neo-brutal-card">
+          <div className="posts__composer-header">
+            <Terminal size={16} />
+            <h3 className="posts__composer-title">Establish New Transmission</h3>
           </div>
-          <div className="p-8 space-y-6">
-            <div className="relative">
-              <div className="absolute -top-3 left-4 bg-white px-2 border-2 border-black text-[10px] font-black uppercase tracking-widest">Message Feed</div>
+          <div className="posts__composer-body">
+            <div className="posts__field">
+              <div className="posts__field-label">Message Feed</div>
               <Textarea
                 placeholder="LOG YOUR FINDINGS..."
                 value={newPostContent}
                 onChange={(e) => setNewPostContent(e.target.value)}
-                className="min-h-[150px] rounded-none border-2 border-black shadow-neo-sm focus:shadow-none focus:translate-x-[1px] focus:translate-y-[1px] transition-all font-bold p-4 text-green-600"
+                className="posts__textarea posts__textarea--composer"
               />
             </div>
             
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <label className="flex items-center gap-2 px-4 py-2 border-2 border-black bg-white hover:bg-orange-50 cursor-pointer shadow-neo-sm active:shadow-none active:translate-x-[1px] active:translate-y-[1px] transition-all group">
+            <div className="posts__composer-footer">
+              <label className="posts__upload posts__upload--large">
                 <input
                   type="file"
                   accept="image/*"
-                  className="hidden"
+                  className="posts__file-input"
                   onChange={(e) => {
                     const file = e.target.files?.[0] || null;
                     setNewPostImage(file);
                   }}
                 />
-                <Upload className="h-4 w-4 stroke-[3] group-hover:rotate-12 transition-transform" />
-                <span className="text-xs font-black uppercase">Attach Intel</span>
+                <Upload size={16} strokeWidth={3} className="posts__upload-icon" />
+                <span className="posts__upload-label">Attach Intel</span>
               </label>
               
               {newPostImage && (
-                <div className="px-3 py-1 bg-black text-white text-[10px] font-black uppercase italic border-2 border-black flex items-center gap-2">
-                  <span className="truncate max-w-[150px]">{newPostImage.name}</span>
-                  <button onClick={() => setNewPostImage(null)} className="hover:text-red-400"><X className="h-3 w-3" /></button>
+                <div className="posts__attachment">
+                  <span className="posts__attachment-name">{newPostImage.name}</span>
+                  <button onClick={() => setNewPostImage(null)} className="posts__attachment-remove"><X size={12} /></button>
                 </div>
               )}
 
               <Button 
                 onClick={handleCreatePost}
                 disabled={!newPostContent.trim() || loading}
-                className="bg-black text-white hover:bg-gray-800 border-2 border-black shadow-neo font-black uppercase tracking-widest px-10 py-6 text-lg ml-auto flex items-center gap-2"
+                className="posts__transmit"
               >
-                <Zap className="h-5 w-5 fill-yellow-400 text-yellow-400" /> Transmit Intel
+                <Zap size={20} className="posts__transmit-icon" /> Transmit Intel
               </Button>
             </div>
           </div>

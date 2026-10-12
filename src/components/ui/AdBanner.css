@@ -1,0 +1,71 @@
+@layer components {
+  .ad-banner {
+    position: relative;
+    width: 100%;
+    cursor: pointer;
+    overflow: hidden;
+    border: 4px solid var(--black);
+    box-shadow: var(--shadow-neo);
+    transition: var(--transition-all);
+  }
+
+  .ad-banner:hover {
+    translate: 0 -0.25rem;
+  }
+
+  .ad-banner--banner {
+    height: 6rem;
+  }
+
+  .ad-banner--sidebar {
+    height: 12rem;
+  }
+
+  .ad-banner--feed {
+    height: 8rem;
+  }
+
+  .ad-banner__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 500ms var(--ease-standard);
+  }
+
+  .ad-banner:hover .ad-banner__image {
+    transform: scale(1.05);
+  }
+
+  .ad-banner__label {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    padding: 0.125rem 0.5rem;
+    border: 2px solid var(--black);
+    background-color: var(--yellow-400);
+    color: var(--black);
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    box-shadow: var(--shadow-neo-sm);
+  }
+
+  .ad-banner__tag {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--white) 20%, transparent);
+    background-color: var(--black);
+    color: var(--white);
+    font-size: 8px;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+
+  @media (min-width: 768px) {
+    .ad-banner--banner {
+      height: 8rem;
+    }
+  }
+}

@@ -1,0 +1,34 @@
+@layer ui {
+  .textarea {
+    display: flex;
+    width: 100%;
+    min-height: 80px;
+    padding: 0.5rem 0.75rem;
+    border: 2px solid var(--black);
+    background-color: var(--white);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 700;
+    box-shadow: var(--shadow-neo-sm);
+    transition: var(--transition-all);
+  }
+
+  .textarea::placeholder {
+    color: var(--gray-400);
+  }
+
+  .textarea:focus {
+    translate: 1px 1px;
+    box-shadow: none;
+  }
+
+  .textarea:focus-visible {
+    outline: 2px solid var(--black);
+    outline-offset: 2px;
+  }
+
+  .textarea:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { Ad, AdBannerProps } from '../../types/clientTypes';
+import './AdBanner.css';
 
 const AdBanner: React.FC<AdBannerProps> = ({ placement = 'banner',
   className = '' }) => {
@@ -46,26 +47,20 @@ const AdBanner: React.FC<AdBannerProps> = ({ placement = 'banner',
     return null;
   }
 
-  const placementStyles = {
-    banner: 'w-full h-24 md:h-32',
-    sidebar: 'w-full h-48',
-    feed: 'w-full h-32'
-  };
-
   return (
     <div 
-      className={`relative cursor-pointer overflow-hidden border-4 border-black shadow-neo group hover:-translate-y-1 transition-all ${placementStyles[placement]} ${className}`}
+      className={['ad-banner', `ad-banner--${placement}`, className].filter(Boolean).join(' ')}
       onClick={handleClick}
     >
       <img 
         src={ad.imageUrl} 
         alt={ad.title}
-        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+        className="ad-banner__image"
       />
-      <div className="absolute top-2 left-2 bg-yellow-400 border-2 border-black text-black text-[10px] font-black uppercase px-2 py-0.5 shadow-neo-sm">
+      <div className="ad-banner__label">
         Intel_Promotion
       </div>
-      <div className="absolute bottom-2 right-2 bg-black text-white text-[8px] font-black uppercase px-2 py-1 border border-white/20">
+      <div className="ad-banner__tag">
         AD_NODE
       </div>
     </div>
