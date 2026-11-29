@@ -3,6 +3,7 @@ import { Response, NextFunction } from 'express';
 import jwt, { SignOptions } from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import process from 'process';
+import db from '../db.js';
 import type { AuthRequest, JwtUserPayload } from '../types/types.js';
 export type { AuthRequest };
 
@@ -60,15 +61,14 @@ export const verifyAdmin = (
   res: Response,
   next: NextFunction
 ): Response | void => {
-  // Import db here to avoid circular dependency
-  const db = require('../db.js').default;
-  
   if (!req.user?.userId) {
     return res.status(401).json({ error: 'Access denied. Not authenticated.' });
   }
 
   try {
-    const user = db.prepare('SELECT isAdmin FROM users WHERE userId = ?').get(req.user.userId) as { isAdmin: number } | undefined;
+    const user = db
+      .prepare('SELECT isAdmin FROM users WHERE userId = ?')
+      .get(req.user.userId) as { isAdmin: number } | undefined;
     
     if (!user || !user.isAdmin) {
       return res.status(403).json({ error: 'Access denied. Admin privileges required.' });

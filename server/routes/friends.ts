@@ -7,6 +7,7 @@ import {
   ReceivedFriendRequest,
   SentFriendRequest
 } from '../types/types.js';
+import type { AuthRequest } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -43,6 +44,10 @@ function ensureFriendTablesExist() {
 router.get('/:userId', (req: Request, res: Response) => {
   try {
     const { userId } = req.params;
+    const authUserId = (req as AuthRequest).user?.userId;
+    if (!authUserId || authUserId !== userId) {
+      return res.status(403).json({ error: 'Unauthorized to view friends for this user' });
+    }
     
     ensureFriendTablesExist();
     
@@ -66,6 +71,10 @@ router.get('/:userId', (req: Request, res: Response) => {
 router.get('/:userId/requests', (req: Request, res: Response) => {
   try {
     const { userId } = req.params;
+    const authUserId = (req as AuthRequest).user?.userId;
+    if (!authUserId || authUserId !== userId) {
+      return res.status(403).json({ error: 'Unauthorized to view friend requests for this user' });
+    }
     
     ensureFriendTablesExist();
     
@@ -100,6 +109,7 @@ router.get('/:userId/requests', (req: Request, res: Response) => {
 // Send a friend request
 router.post('/request', (req: Request, res: Response) => {
   try {
+    const authUserId = (req as AuthRequest).user?.userId;
     const { senderId, receiverId } = req.body;
     console.log('[Friend Request] Attempting to send request:', { senderId, receiverId });
     
@@ -111,24 +121,28 @@ router.post('/request', (req: Request, res: Response) => {
     // Ensure IDs are strings
     const senderIdStr = String(senderId);
     const receiverIdStr = String(receiverId);
+
+    if (!authUserId || senderIdStr !== authUserId) {
+      return res.status(403).json({ error: 'Unauthorized to send friend request for this user' });
+    }
+
+    if (senderIdStr === receiverIdStr) {
+      return res.status(400).json({ error: 'Cannot send a friend request to yourself' });
+    }
     
     ensureFriendTablesExist();
+
+    const receiverExists = db.prepare('SELECT 1 FROM users WHERE userId = ?').get(receiverIdStr);
+    if (!receiverExists) {
+      return res.status(404).json({ error: 'Receiver not found' });
+    }
     
-    // Debug: Check if receiver exists. Receiver would be selected already.. no need for
-    // rechecking every time / step (Lookup from the users table prior to this)
-    // const receiver = db.prepare('SELECT * FROM users WHERE userId = ?').get(receiverIdStr);
-    // console.log('[Friend Request] Receiver check:', { receiverIdStr, receiver });
-    
-    // if (!receiver) {
-    //   console.log('[Friend Request] Error: Receiver not found');
-    //   return res.status(404).json({ error: 'Receiver not found' });
-    // }
-    
-    // Check if request already exists (confirm if needed)
+    // Check if pending request already exists
     const existingRequest = db.prepare(`
       SELECT * FROM friendRequests 
-      WHERE (senderId = ? AND receiverId = ?) 
-      OR (senderId = ? AND receiverId = ?)
+      WHERE ((senderId = ? AND receiverId = ?)
+      OR (senderId = ? AND receiverId = ?))
+      AND status = 'pending'
     `).get(senderIdStr, receiverIdStr, receiverIdStr, senderIdStr) as FriendRequest | undefined;
     
     if (existingRequest) {
@@ -182,9 +196,14 @@ router.post('/request', (req: Request, res: Response) => {
 router.put('/request/:requestId', (req: Request, res: Response) => {
   try {
     const { requestId } = req.params;
+    const authUserId = (req as AuthRequest).user?.userId;
     const { status, userId } = req.body;
     console.log('[Friend Request Update] Processing request:', { requestId, status, userId });
     
+    if (!authUserId || (userId && userId !== authUserId)) {
+      return res.status(403).json({ error: 'Not authorized to update this request' });
+    }
+
     if (!status || !['accepted', 'rejected'].includes(status)) {
       console.log('[Friend Request Update] Error: Invalid status:', status);
       return res.status(400).json({ error: 'Invalid status' });
@@ -203,18 +222,14 @@ router.put('/request/:requestId', (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Friend request not found or already processed' });
     }
     
-    // Verify the user is the receiver of the request
-    if (request.receiverId !== userId) {
+    // Verify the authenticated user is the receiver of the request
+    if (request.receiverId !== authUserId) {
       console.log(`[Friend Request Update] Error: Unauthorized update attempt:`,
-         { requestId, userId, receiverId: request.receiverId });
+         { requestId, userId: authUserId, receiverId: request.receiverId });
       return res.status(403).json({ error: 'Not authorized to update this request' });
     }
     
-    // Begin transaction
-    db.prepare('BEGIN').run();
-    console.log('[Friend Request Update] Starting transaction for request:', { requestId, status });
-    
-    try {
+    db.transaction(() => {
       // Update the request status
       db.prepare(`
         UPDATE friendRequests SET status = ? WHERE id = ?
@@ -223,13 +238,11 @@ router.put('/request/:requestId', (req: Request, res: Response) => {
       
       // If accepted, create friendship entries
       if (status === 'accepted') {
-        // Create friendship entries for both users
         const createFriendship = db.prepare(`
-          INSERT INTO friendships (userId, friendId, status, createdAt)
+          INSERT OR IGNORE INTO friendships (userId, friendId, status, createdAt)
           VALUES (?, ?, 'accepted', datetime('now'))
         `);
 
-        // Create entries for both users
         createFriendship.run(request.senderId, request.receiverId);
         createFriendship.run(request.receiverId, request.senderId);
         
@@ -238,17 +251,10 @@ router.put('/request/:requestId', (req: Request, res: Response) => {
           user2: request.receiverId
         });
       }
-      
-      // Commit transaction
-      db.prepare('COMMIT').run();
-      console.log('[Friend Request Update] Successfully committed transaction');
-      res.json({ message: `Friend request ${status}` });
-    } catch (error) {
-      // Rollback transaction on error
-      db.prepare('ROLLBACK').run();
-      console.error('[Friend Request Update] Transaction failed, rolling back:', error);
-      throw error;
-    }
+    })();
+
+    console.log('[Friend Request Update] Successfully committed transaction');
+    res.json({ message: `Friend request ${status}` });
   } catch (error) {
     console.error(`[Friend Request Update] Error ${req.body.status} friend request:`, error);
     res.status(500).json({ error: `Failed to ${req.body.status} friend request` });
@@ -259,6 +265,10 @@ router.put('/request/:requestId', (req: Request, res: Response) => {
 router.delete('/:userId/friend/:friendId', (req: Request, res: Response) => {
   try {
     const { userId, friendId } = req.params;
+    const authUserId = (req as AuthRequest).user?.userId;
+    if (!authUserId || authUserId !== userId) {
+      return res.status(403).json({ error: 'Unauthorized to remove friends for this user' });
+    }
     console.log('[Friend Remove] Attempting to remove friendship:', { userId, friendId });
     
     ensureFriendTablesExist();

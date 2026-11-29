@@ -2,7 +2,7 @@ import { Router, Request } from 'express';
 import bcrypt from 'bcrypt';
 import db from '../db.js';
 import crypto from 'node:crypto';
-import { generateToken, AuthRequest } from '../middleware/auth.js';
+import { generateToken, verifyToken, AuthRequest } from '../middleware/auth.js';
 import dotenv from 'dotenv';
 import { User, LoginCredentials } from '../types/types.js';
 import cookieParser from 'cookie-parser';
@@ -26,12 +26,7 @@ const COOKIE_OPTIONS = {
 
 // Helper: Get client IP from request
 function getClientIp(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (forwarded) {
-    const ips = (typeof forwarded === 'string' ? forwarded : forwarded[0]).split(',');
-    return ips[0].trim();
-  }
-  return req.socket.remoteAddress || req.ip || 'unknown';
+  return req.ip || req.socket.remoteAddress || 'unknown';
 }
 
 // Helper: Log login attempt and maintain max history
@@ -62,8 +57,7 @@ function isIpAllowed(user: User, clientIp: string): boolean {
 
 router.post('/register', async (req: AuthRequest, res) => {
   try {
-    console.log('Registration request received:', req.body);
-    const { email, password, firstName, lastName, username, isAdmin } = req.body;
+    const { email, password, firstName, lastName, username } = req.body;
 
     // Validate required fields
     if (!email || !password || !firstName || !lastName || !username) {
@@ -91,10 +85,10 @@ router.post('/register', async (req: AuthRequest, res) => {
     // Insert new user
     try {
       const insertStmt = db.prepare(`
-        INSERT INTO users (userId, username, email, passwordHash, firstName, lastName , isAdmin)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO users (userId, username, email, passwordHash, firstName, lastName, isAdmin)
+        VALUES (?, ?, ?, ?, ?, ?, 0)
       `);
-      const result = insertStmt.run(userId, username, email, passwordHash, firstName, lastName, isAdmin);
+      const result = insertStmt.run(userId, username, email, passwordHash, firstName, lastName);
       
       console.log('Insert result:', result);
       
@@ -120,8 +114,7 @@ router.post('/register', async (req: AuthRequest, res) => {
       });
     } catch (dbError) {
       console.error('Database error during registration:', dbError);
-      return res.status(500).json({ error: 'Database error during registration', 
-        details: dbError });
+      return res.status(500).json({ error: 'Database error during registration' });
     }
   } catch (error) {
     console.error('Registration error:', error);
@@ -183,7 +176,7 @@ router.post('/login', async (req: AuthRequest, res) => {
   }
 });
 
-router.get('/me', async (req: AuthRequest, res) => {
+router.get('/me', verifyToken, async (req: AuthRequest, res) => {
   try {
     // Token verification will be handled by auth middleware
     const user = db

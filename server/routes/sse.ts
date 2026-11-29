@@ -27,11 +27,6 @@ router.get('/regional-topics', (req: AuthRequest, res: Response) => {
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
-  // Get user's region
-  const user = db.prepare('SELECT region FROM users WHERE userId = ?')
-    .get(userId) as { region: string | null } | undefined;
-  const region = user?.region;
-
   // Fetch seeded mock topics from database (IDs 901-905)
   const mockRegionalTopics = db.prepare(`
     SELECT 
@@ -52,6 +47,10 @@ router.get('/regional-topics', (req: AuthRequest, res: Response) => {
 
   // Function to fetch and send regional topics
   const sendRegionalTopics = () => {
+    const user = db.prepare('SELECT region FROM users WHERE userId = ?')
+      .get(userId) as { region: string | null } | undefined;
+    const region = user?.region;
+
     if (!region) {
       // Still show mock topics even without region set
       sendSSE(res, 'regional-topics', {

@@ -2,6 +2,7 @@ import express from 'express';
 import type { Request, Response } from 'express';
 import db from '../db.js';
 import type { BasicProfile } from '../types/types.js';
+import type { AuthRequest } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -9,6 +10,7 @@ const router = express.Router();
 router.get('/search', (req: Request, res: Response) => {
   try {
     const { q } = req.query;
+    const authUserId = (req as AuthRequest).user?.userId;
     
     if (!q || typeof q !== 'string') {
       return res.status(400).json({ error: 'Search query is required' });
@@ -24,13 +26,15 @@ router.get('/search', (req: Request, res: Response) => {
         lastName, 
         avatarUrl
       FROM users
-      WHERE 
+      WHERE (
         username LIKE ? OR
         firstName LIKE ? OR
         lastName LIKE ? OR
         email LIKE ?
+      )
+      AND userId != ?
       LIMIT 10
-    `).all(searchTerm, searchTerm, searchTerm, searchTerm) as BasicProfile[];
+    `).all(searchTerm, searchTerm, searchTerm, searchTerm, authUserId ?? '') as BasicProfile[];
     
     res.json(users);
   } catch (error) {
@@ -44,6 +48,7 @@ router.get('/search', (req: Request, res: Response) => {
 router.get('/:userId', (req: Request, res: Response) => {
   try {
     const { userId } = req.params;
+    const authUserId = (req as AuthRequest).user?.userId;
     
     const user = db.prepare(`
       SELECT 
@@ -56,10 +61,14 @@ router.get('/:userId', (req: Request, res: Response) => {
         createdAt
       FROM users
       WHERE userId = ?
-    `).get(userId);
+    `).get(userId) as Record<string, unknown> | undefined;
     
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
+    }
+
+    if (authUserId !== userId) {
+      delete user.email;
     }
     
     res.json(user);

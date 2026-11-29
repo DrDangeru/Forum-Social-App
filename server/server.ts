@@ -40,18 +40,25 @@ app.use((req: Request, _res: Response, next) => {
   next();
 });
 
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
+
 // Configure Multer storage
 const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => {
-    const userId = _req.params.userId as string;
-    const uploadPath = path.join(__dirname, 'uploads', userId);
+  destination: (req, _file, cb) => {
+    const authUserId = (req as AuthRequest).user?.userId;
+    if (!authUserId) {
+      return cb(new Error('Unauthorized'), '');
+    }
+    const safeUserId = path.basename(authUserId);
+    const uploadPath = path.join(__dirname, 'uploads', safeUserId);
     
     fs.mkdirSync(uploadPath, { recursive: true });
     cb(null, uploadPath);
   },
   filename: (_req, file, cb) => {
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `${uniqueSuffix}-${file.originalname}`);
+    const safeBase = path.basename(file.originalname).replace(/[^a-zA-Z0-9._-]/g, '_');
+    cb(null, `${uniqueSuffix}-${safeBase}`);
   }
 });
 
@@ -63,8 +70,8 @@ const upload = multer({
     files: 22
   },
   fileFilter: (_req, file, cb) => {
-    if (!file.mimetype.startsWith('image/')) {
-      return cb(new Error('Only image files are allowed'));
+    if (!ALLOWED_IMAGE_MIMES.has(file.mimetype)) {
+      return cb(new Error('Only JPEG, PNG, GIF, and WebP image files are allowed'));
     }
     cb(null, true);
   }
@@ -74,7 +81,7 @@ const upload = multer({
 app.use(cors({
   origin: ['http://localhost:5173', 'http://localhost:3000'], // Allow Vite dev server (5173) and potentially old CRA (3000)
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(cookieParser()); // Add cookie-parser middleware before routes
@@ -110,47 +117,59 @@ app.use('/api/sse', verifyToken, sseRoutes);
 // Alerts routes
 app.use('/api/alerts', verifyToken, alertsRoutes);
 
-// Social Features 
-// Think for now feed would be friends topics/posts
-app.get('/api/feed-legacy', (req: Request, res: Response) => {
+// Update a post's content (authenticated author only)
+app.put('/api/posts/:postId', verifyToken, (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.query.userId as string;
-    const posts = db.prepare(`
-      SELECT p.*, u.username 
+    const { postId } = req.params as { postId: string };
+    const authUserId = req.user?.userId;
+    const { content } = req.body;
+
+    if (!authUserId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    if (!content || typeof content !== 'string' || !content.trim()) {
+      return res.status(400).json({ error: 'Post content is required' });
+    }
+
+    const existing = db.prepare('SELECT id, createdBy FROM posts WHERE id = ?').get(postId) as
+      | { id: number; createdBy: string }
+      | undefined;
+    if (!existing) {
+      return res.status(404).json({ error: 'Post not found' });
+    }
+    if (existing.createdBy !== authUserId) {
+      return res.status(403).json({ error: 'Unauthorized to edit this post' });
+    }
+
+    db.prepare(`
+      UPDATE posts
+      SET content = ?, updatedAt = CURRENT_TIMESTAMP
+      WHERE id = ? AND createdBy = ?
+    `).run(content.trim(), postId, authUserId);
+
+    const updated = db.prepare(`
+      SELECT p.id as postId, p.topicId, p.content, p.createdBy as posterId,
+             p.createdAt, p.updatedAt, p.imageUrl,
+             u.username as authorUsername, u.avatarUrl as authorAvatarUrl
       FROM posts p
-      JOIN users u ON p.userId = u.id
-      WHERE p.userId IN (
-        SELECT followingId 
-        FROM follows 
-        WHERE followerId = ?
-      )
-      ORDER BY p.created_at DESC
-      LIMIT 10
-    `).all(userId);
-    
-    res.json(posts);
+      JOIN users u ON p.createdBy = u.userId
+      WHERE p.id = ?
+    `).get(postId);
+
+    res.json(updated);
   } catch (error) {
-    handleServerError(res, error, 'Failed to get feed');
+    handleServerError(res, error, 'Failed to update post');
   }
 });
 
-app.post('/api/posts', (req: Request, res: Response) => {
+// Follow System
+app.post('/api/follow', verifyToken, (req: AuthRequest, res: Response) => {
   try {
-    const { userId, content } = req.body;
-    const result = db.prepare(
-      'INSERT INTO posts (userId, content) VALUES (?, ?)'
-    ).run(userId, content);
-    
-    res.json({ id: result.lastInsertRowid });
-  } catch (error) {
-    handleServerError(res, error, 'Failed to create post');
-  }
-});
-
-// Follow System, just a shell for now
-app.post('/api/follow', (req: Request, res: Response) => {
-  try {
-    const { followerId, followingId } = req.body;
+    const followerId = req.user?.userId;
+    const { followingId } = req.body;
+    if (!followerId || !followingId) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
     db.prepare(`
       INSERT INTO follows (followerId, followingId)
       VALUES (?, ?)
@@ -163,9 +182,13 @@ app.post('/api/follow', (req: Request, res: Response) => {
 });
 
 // Remove follow
-app.delete('/api/follow', (req: Request, res: Response) => {
+app.delete('/api/follow', verifyToken, (req: AuthRequest, res: Response) => {
   try {
-    const { followerId, followingId } = req.body;
+    const followerId = req.user?.userId;
+    const { followingId } = req.body;
+    if (!followerId || !followingId) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
     db.prepare(`
       DELETE FROM follows
       WHERE followerId = ? AND followingId = ?
@@ -178,7 +201,7 @@ app.delete('/api/follow', (req: Request, res: Response) => {
 });
 
 // User who follow current user
-app.get('/api/followers/:userId', (req: Request, res: Response) => {
+app.get('/api/followers/:userId', verifyToken, (req: Request, res: Response) => {
   try {
     const { userId } = req.params;
     const followers = db.prepare(`
@@ -195,7 +218,7 @@ app.get('/api/followers/:userId', (req: Request, res: Response) => {
 });
 
 // Who(users) current user follows
-app.get('/api/following/:userId', (req: Request, res: Response) => {
+app.get('/api/following/:userId', verifyToken, (req: Request, res: Response) => {
   try {
     const { userId } = req.params;
     const following = db.prepare(`
@@ -208,51 +231,6 @@ app.get('/api/following/:userId', (req: Request, res: Response) => {
     res.json(following);
   } catch (error) {
     handleServerError(res, error, 'Failed to get following users');
-  }
-});
-
-app.get('/api/friends/:userId', (req: Request, res: Response) => {
-  try {
-    const { userId } = req.params;
-    const friends = db.prepare(`
-      SELECT u.id, u.username, u.email, u.created_at, u.avatar_url
-      FROM users u
-      WHERE u.id IN (
-        SELECT f1.followingId
-        FROM follows f1
-        JOIN follows f2 ON f1.followingId = f2.followerId
-        WHERE f1.followerId = ?
-        AND f2.followingId = ?
-      )
-    `).all(userId, userId);
-    
-    res.json(friends);
-  } catch (error) {
-    handleServerError(res, error, 'Failed to get friends');
-  }
-});
-
-// User search (Get user by ID) who follows current user/
-// (threads maybe added later with just thread id)
-app.get('/api/users/:userId', (req: Request, res: Response) => {
-  try {
-    const userId = req.params.userId;
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
-    
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-    
-    const friendsCountResult = db.prepare(`
-      SELECT COUNT(*) as count FROM follows 
-      WHERE followerId = ? AND followingId IN (
-        SELECT followerId FROM follows WHERE followingId = ?
-      )
-    `).get(userId, userId) as { count: number };
-    
-    res.json({ ...user, friendsCount: friendsCountResult.count });
-  } catch (error) {
-    handleServerError(res, error, 'Failed to get user');
   }
 });
 
@@ -312,11 +290,8 @@ app.post('/api/upload/:userId', verifyToken, async (req: AuthRequest, res: Respo
         console.log(`Received ${files.length} files for user ${userId}`);
         console.log('Files:', files.map(f => ({ name: f.filename, path: f.path })));
 
-        // Begin transaction
-        dbHelpers.transaction.begin();
-
-        try {
-          const savedFiles = files.map(file => {
+        const savedFiles = db.transaction(() => {
+          return files.map(file => {
             // Ensure the file path is relative for database storage
             const relativePath = `/uploads/${userId}/${file.filename}`;
             console.log(`Saving file ${file.filename} with path ${relativePath}`);
@@ -338,21 +313,14 @@ app.post('/api/upload/:userId', verifyToken, async (req: AuthRequest, res: Respo
               originalName: file.originalname
             };
           });
-          
-          // Commit transaction
-          dbHelpers.transaction.commit();
-          console.log('File upload transaction committed successfully');
-          
-          res.json({
-            message: `${files.length} files uploaded successfully`,
-            files: savedFiles
-          });
-        } catch (dbError) {
-          // Rollback transaction on error
-          console.error('Database error during file upload:', dbError);
-          dbHelpers.transaction.rollback();
-          throw dbError;
-        }
+        })();
+
+        console.log('File upload transaction committed successfully');
+
+        res.json({
+          message: `${files.length} files uploaded successfully`,
+          files: savedFiles
+        });
       } catch (error) {
         console.error('File upload failed:', error);
         handleServerError(res, error, 'File upload failed');
@@ -364,10 +332,13 @@ app.post('/api/upload/:userId', verifyToken, async (req: AuthRequest, res: Respo
   }
 });
 
-app.get('/api/files/:userId', (req: Request, res: Response) => {
+app.get('/api/files/:userId', verifyToken, (req: AuthRequest, res: Response) => {
   try {
     const userId = req.params.userId as string;
-    const files = dbHelpers.userFiles.getByUserId((userId));
+    if (req.user?.userId !== userId) {
+      return res.status(403).json({ error: 'Unauthorized to view files for this user' });
+    }
+    const files = dbHelpers.userFiles.getByUserId(userId);
     
     res.json(files);
   } catch (error) {
@@ -375,11 +346,11 @@ app.get('/api/files/:userId', (req: Request, res: Response) => {
   }
 });
 
-app.delete('/api/files/:fileId', (req: Request, res: Response) => {
+app.delete('/api/files/:fileId', verifyToken, (req: AuthRequest, res: Response) => {
   try {
     const { fileId } = req.params as { fileId: string };
     
-    // Get the file info to delete the physical file later
+    // Get the file info to verify ownership and delete the physical file
     const fileInfo = dbHelpers.userFiles.getById(fileId) as {
       id: string;
       userId: string;
@@ -393,13 +364,18 @@ app.delete('/api/files/:fileId', (req: Request, res: Response) => {
     if (!fileInfo) {
       return res.status(404).json({ error: 'File not found' });
     }
+
+    if (fileInfo.userId !== req.user?.userId) {
+      return res.status(403).json({ error: 'Unauthorized to delete this file' });
+    }
     
     // Delete from database
     dbHelpers.userFiles.deleteById(fileId);
     
-    // Delete the physical file
-    const filePath = path.join(__dirname, '..', fileInfo.filePath);
-    if (fs.existsSync(filePath)) {
+    // Delete the physical file safely within server/uploads
+    const uploadsRoot = path.resolve(__dirname, 'uploads');
+    const filePath = path.resolve(__dirname, fileInfo.filePath.replace(/^\/+/, ''));
+    if (filePath.startsWith(uploadsRoot + path.sep) && fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
     }
     console.log('File deleted successfully');
@@ -412,7 +388,7 @@ app.delete('/api/files/:fileId', (req: Request, res: Response) => {
 
 app.patch('/api/users/:userId/profile-pic', verifyToken, (req: AuthRequest, res: Response) => {
   try {
-    const { userId } = req.params;
+    const { userId } = req.params as { userId: string };
     
     // Verify user is updating their own profile picture
     if (req.user?.userId !== userId) {
@@ -420,7 +396,16 @@ app.patch('/api/users/:userId/profile-pic', verifyToken, (req: AuthRequest, res:
     }
 
     const { filePath } = req.body;
-    dbHelpers.users.updateProfilePicture((userId), filePath);
+    const expectedPrefix = `/uploads/${path.basename(userId)}/`;
+    if (
+      typeof filePath !== 'string' ||
+      !filePath.startsWith(expectedPrefix) ||
+      filePath.includes('..') ||
+      filePath.includes('\\')
+    ) {
+      return res.status(400).json({ error: 'Invalid profile picture path' });
+    }
+    dbHelpers.users.updateProfilePicture(userId, filePath);
     
     res.json({ message: 'Profile picture updated' });
   } catch (error) {

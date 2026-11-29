@@ -5,6 +5,17 @@ import { Ad } from '../types/types.ts'; // was types.js??
 
 const router = Router();
 
+// Helper: Validate http/https URLs
+function isValidHttpUrl(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 // Helper: Check if user is admin
 function checkAdmin(req: AuthRequest, res: Response): boolean {
   const userId = req.user?.userId;
@@ -93,6 +104,10 @@ router.post('/', async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ error: 'Title, image URL, and link URL are required' });
     }
 
+    if (!isValidHttpUrl(imageUrl) || !isValidHttpUrl(linkUrl)) {
+      return res.status(400).json({ error: 'Image URL and link URL must be valid http or https URLs' });
+    }
+
     const validPlacements = ['banner', 'sidebar', 'feed'];
     const adPlacement = validPlacements.includes(placement) ? placement : 'banner';
 
@@ -122,6 +137,13 @@ router.put('/:adId', async (req: AuthRequest, res: Response) => {
     const existingAd = db.prepare('SELECT * FROM ads WHERE id = ?').get(adId);
     if (!existingAd) {
       return res.status(404).json({ error: 'Ad not found' });
+    }
+
+    if (
+      (imageUrl !== undefined && !isValidHttpUrl(imageUrl)) ||
+      (linkUrl !== undefined && !isValidHttpUrl(linkUrl))
+    ) {
+      return res.status(400).json({ error: 'Image URL and link URL must be valid http or https URLs' });
     }
 
     db.prepare(`

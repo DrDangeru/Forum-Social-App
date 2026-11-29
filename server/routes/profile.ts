@@ -2,6 +2,7 @@ import express from 'express';
 import type { Request, Response } from 'express';
 import db, { dbHelpers } from '../db.js';
 import type { User, Profile, GalleryImage } from '../types/types.js';
+import type { AuthRequest } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -75,15 +76,16 @@ router.get('/:userId', (req: Request, res: Response) => {
 router.put('/:userId', (req: Request, res: Response) => {
   try {
     const { userId } = req.params as { userId: string };
+    const authUserId = (req as AuthRequest).user?.userId;
+    if (!authUserId || authUserId !== userId) {
+      return res.status(403).json({ error: 'Unauthorized to update this profile' });
+    }
     const profileData = req.body;
     
     console.log('Profile update request received for user:', userId);
     console.log('Profile data:', JSON.stringify(profileData, null, 2));
     
-    // Begin transaction
-    dbHelpers.transaction.begin();
-    
-    try {
+    db.transaction(() => {
       // Update basic user information
       dbHelpers.users.update(userId, {
         firstName: profileData.firstName,
@@ -100,6 +102,14 @@ router.put('/:userId', (req: Request, res: Response) => {
       
       // Check if profile exists
       const profileExists = dbHelpers.profiles.exists(userId);
+      const parsedAge =
+        profileData.age !== undefined && profileData.age !== null && profileData.age !== ''
+          ? Number(profileData.age)
+          : null;
+      const safeAge =
+        typeof parsedAge === 'number' && Number.isFinite(parsedAge) && parsedAge > 0
+          ? parsedAge
+          : null;
       
       // Prepare profile data for database (convert arrays to JSON strings)
       const dbProfileData = {
@@ -108,8 +118,7 @@ router.put('/:userId', (req: Request, res: Response) => {
           profileData.socialLinks : 
           JSON.stringify(profileData.socialLinks || {}),
         relationshipStatus: profileData.relationshipStatus || '',
-        age: profileData.age !== undefined && profileData.age !== null && profileData.age !== '' ? 
-          Number(profileData.age) : null,
+        age: safeAge,
         interests: Array.isArray(profileData.interests) ? 
           JSON.stringify(profileData.interests) : 
           (profileData.interests || '[]'),
@@ -156,22 +165,15 @@ router.put('/:userId', (req: Request, res: Response) => {
             });
         }
       }
-      
-      // Commit transaction
-      dbHelpers.transaction.commit();
-      console.log('Transaction committed successfully');
-      
-      // Return updated profile
-      res.json({
-        ...profileData,
-        userId: userId
-      });
-    } catch (dbError) {
-      // Rollback transaction on error
-      console.error('Database error, rolling back transaction:', dbError);
-      dbHelpers.transaction.rollback();
-      throw dbError;
-    }
+    })();
+
+    console.log('Transaction committed successfully');
+
+    // Return updated profile
+    res.json({
+      ...profileData,
+      userId: userId
+    });
   } catch (error) {
     console.error('Error updating profile:', error);
     const message = error instanceof Error ? error.message : 'Internal server error';

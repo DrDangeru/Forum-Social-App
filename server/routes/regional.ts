@@ -204,6 +204,12 @@ router.post('/topics', async (req: AuthRequest, res: Response) => {
 
     const topicId = result.lastInsertRowid;
 
+    // Associate the topic with the creator so GET /api/topics/:topicId resolves it
+    db.prepare(`
+      INSERT OR IGNORE INTO userTopics (userId, topicId, createdAt)
+      VALUES (?, ?, CURRENT_TIMESTAMP)
+    `).run(userId, topicId);
+
     // Get the created topic with user info
     const topic = db.prepare(`
       SELECT 

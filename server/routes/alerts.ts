@@ -168,19 +168,20 @@ router.post('/friend-request/:requestId/accept', (req: Request, res: Response): 
       return res.status(404).json({ error: 'Friend request not found' });
     }
 
-    // Update request status
-    db.prepare(`UPDATE friendRequests SET status = 'accepted' WHERE id = ?`).run(requestId);
+    // Update request status and create friendship entries atomically
+    db.transaction(() => {
+      db.prepare(`UPDATE friendRequests SET status = 'accepted' WHERE id = ?`).run(requestId);
 
-    // Create friendship entries (both directions)
-    db.prepare(`
-      INSERT OR IGNORE INTO friendships (userId, friendId, status, createdAt)
-      VALUES (?, ?, 'accepted', CURRENT_TIMESTAMP)
-    `).run(request.senderId, userId);
+      db.prepare(`
+        INSERT OR IGNORE INTO friendships (userId, friendId, status, createdAt)
+        VALUES (?, ?, 'accepted', CURRENT_TIMESTAMP)
+      `).run(request.senderId, userId);
 
-    db.prepare(`
-      INSERT OR IGNORE INTO friendships (userId, friendId, status, createdAt)
-      VALUES (?, ?, 'accepted', CURRENT_TIMESTAMP)
-    `).run(userId, request.senderId);
+      db.prepare(`
+        INSERT OR IGNORE INTO friendships (userId, friendId, status, createdAt)
+        VALUES (?, ?, 'accepted', CURRENT_TIMESTAMP)
+      `).run(userId, request.senderId);
+    })();
 
     res.json({ message: 'Friend request accepted' });
   } catch (error) {
@@ -201,7 +202,7 @@ router.post('/friend-request/:requestId/decline', (req: Request, res: Response):
     }
 
     db.prepare(`
-      UPDATE friendRequests SET status = 'declined' 
+      UPDATE friendRequests SET status = 'rejected'
       WHERE id = ? AND receiverId = ? AND status = 'pending'
     `).run(requestId, userId);
 
@@ -231,17 +232,18 @@ router.post('/group-invitation/:invitationId/accept', (req: Request, res: Respon
       return res.status(404).json({ error: 'Invitation not found' });
     }
 
-    // Update invitation status
-    db.prepare(`
-      UPDATE groupInvitations SET status = 'accepted', updatedAt = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `).run(invitationId);
+    // Update invitation status and add user to group atomically
+    db.transaction(() => {
+      db.prepare(`
+        UPDATE groupInvitations SET status = 'accepted', updatedAt = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(invitationId);
 
-    // Add user to group
-    db.prepare(`
-      INSERT INTO groupMembers (groupId, userId, role, joinedAt)
-      VALUES (?, ?, 'member', CURRENT_TIMESTAMP)
-    `).run(invitation.groupId, userId);
+      db.prepare(`
+        INSERT OR IGNORE INTO groupMembers (groupId, userId, role, joinedAt)
+        VALUES (?, ?, 'member', CURRENT_TIMESTAMP)
+      `).run(invitation.groupId, userId);
+    })();
 
     res.json({ message: 'Group invitation accepted', groupId: invitation.groupId });
   } catch (error) {

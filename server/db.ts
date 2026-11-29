@@ -2,14 +2,14 @@ import Database from 'better-sqlite3';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import type { DbHelpers, User, GalleryImage, Profile, UserFile } from './types/types';
-import fs from 'fs';
 import crypto from 'crypto';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Initialize database tables
-const db = new Database(path.join(__dirname, 'forum.db')) as Database.Database;
+const dbPath = process.env.DB_PATH || path.join(__dirname, 'forum.db');
+const db = new Database(dbPath) as Database.Database;
 
 // Initialize database schema
 // Initializes tables for read/write use in the application
@@ -77,6 +77,15 @@ function initializeDatabase() {
       UNIQUE(userId, friendId),
       FOREIGN KEY (userId) REFERENCES users (userId),
       FOREIGN KEY (friendId) REFERENCES users (userId)
+    );
+
+    CREATE TABLE IF NOT EXISTS friendRequests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      senderId TEXT NOT NULL,
+      receiverId TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      createdAt TEXT NOT NULL,
+      UNIQUE(senderId, receiverId, status)
     );
 
     CREATE TABLE IF NOT EXISTS loginHistory (
@@ -546,16 +555,6 @@ const dbHelpers: DbHelpers = {
     },
     
     deleteById: (fileId: string) => {
-      const file = dbHelpers.userFiles.getById(fileId);
-      
-      if (file && file.filePath) {
-        try {
-          fs.unlinkSync(file.filePath);
-        } catch (err) {
-          console.error('Error deleting file:', err);
-        }
-      }
-      
       return db.prepare(`
         DELETE FROM userFiles WHERE id = ?
       `).run(fileId);
@@ -572,6 +571,8 @@ const dbHelpers: DbHelpers = {
 
 // Set journal mode for better performance
 db.pragma('journal_mode = WAL');
+db.pragma('synchronous = NORMAL');
+db.pragma('busy_timeout = 5000');
 // Enable foreign key constraints for referential integrity
 // (so that they work properly)
 db.pragma('foreign_keys = ON');
