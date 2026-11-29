@@ -234,6 +234,21 @@ test('timeoutMs wires AbortSignal.timeout into the fetch signal', async (t) => {
   assert.equal(calls[0].init.signal?.aborted, true);
 });
 
+test('non-positive or non-finite timeoutMs is ignored', async (t) => {
+  let timeoutCalled = false;
+  t.mock.method(AbortSignal, 'timeout', () => {
+    timeoutCalled = true;
+    return new AbortController().signal;
+  });
+  mockFetch(t, () => Promise.resolve(jsonResponse({ ok: true })));
+
+  for (const invalidTimeout of [0, -100, Number.NaN, Number.POSITIVE_INFINITY]) {
+    await api.get('/api/example', { timeoutMs: invalidTimeout });
+  }
+
+  assert.equal(timeoutCalled, false);
+});
+
 test('external signal and timeout each abort the combined signal', async (t) => {
   for (const source of ['external', 'timeout'] as const) {
     await t.test(source, async (sub) => {
