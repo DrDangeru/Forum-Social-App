@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { FriendRequest, BasicProfile, UseFriendsReturn, UserSearchFriendStatus } from '../types/clientTypes';
 import { useAuth } from './useAuth';
+import { api } from '../lib/api';
 
 /**
  * Interface for the return value of the useFriends hook.
@@ -43,17 +44,10 @@ export function useFriends(): UseFriendsReturn {
     if (!user) return;
 
     await executeApiCall(async () => {
-      const [friendsRes, requestsRes] = await Promise.all([
-        fetch(`/api/friends/${user.userId}`),
-        fetch(`/api/friends/${user.userId}/requests`)
+      const [friendsData, requestsData] = await Promise.all([
+        api.get<BasicProfile[]>(`/api/friends/${user.userId}`),
+        api.get<{ received?: FriendRequest[]; sent?: FriendRequest[] }>(`/api/friends/${user.userId}/requests`)
       ]);
-
-      if (!friendsRes.ok || !requestsRes.ok) {
-        throw new Error('Failed to fetch friends data');
-      }
-
-      const friendsData = await friendsRes.json();
-      const requestsData = await requestsRes.json();
 
       setFriends(friendsData);
       setReceivedRequests(requestsData.received || []);
@@ -71,27 +65,10 @@ export function useFriends(): UseFriendsReturn {
     });
     
     await executeApiCall(async () => {
-      const response = await fetch('/api/friends/request', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-          'Pragma': 'no-cache'
-        },
-        body: JSON.stringify({
-          senderId: user.userId,
-          receiverId: targetUserId,
-        }),
+      const newRequest = await api.post<FriendRequest>('/api/friends/request', {
+        senderId: user.userId,
+        receiverId: targetUserId,
       });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error('[Frontend] Friend request failed:', errorData);
-        throw new Error(errorData.error || 'Failed to send friend request');
-      }
-      
-      // Add the new request to the sent requests list
-      const newRequest = await response.json();
       console.log('[Frontend] Friend request successful:', newRequest);
       setSentRequests(prev => [...prev, newRequest]);
 
@@ -105,20 +82,10 @@ export function useFriends(): UseFriendsReturn {
     if (!user) return;
 
     await executeApiCall(async () => {
-      const response = await fetch(`/api/friends/request/${requestId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
-          status: 'accepted',
-          userId: user.userId 
-        }),
+      await api.put(`/api/friends/request/${requestId}`, {
+        status: 'accepted',
+        userId: user.userId
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to accept friend request');
-      }
 
       await fetchFriendsAndRequests();
     });
@@ -129,20 +96,10 @@ export function useFriends(): UseFriendsReturn {
     if (!user) return;
 
     await executeApiCall(async () => {
-      const response = await fetch(`/api/friends/request/${requestId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
-          status: 'rejected',
-          userId: user.userId 
-        }),
+      await api.put(`/api/friends/request/${requestId}`, {
+        status: 'rejected',
+        userId: user.userId
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to reject friend request');
-      }
 
       await fetchFriendsAndRequests();
     });
@@ -153,14 +110,7 @@ export function useFriends(): UseFriendsReturn {
     if (!user) return;
     
     await executeApiCall(async () => {
-      const response = await fetch(`/api/friends/${user.userId}/friend/${friendId}`, {
-        method: 'DELETE',
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to remove friend');
-      }
+      await api.delete(`/api/friends/${user.userId}/friend/${friendId}`);
       
       // Refresh friends
       await fetchFriendsAndRequests();

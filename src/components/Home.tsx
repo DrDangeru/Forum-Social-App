@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useAuth } from '../hooks/useAuth';
 import { useProfile } from '../hooks/useProfile';
 import { useTopics } from '../hooks/useTopics';
+import { api } from '../lib/api';
 import WelcomeModal from './WelcomeModal';
 import LocalFeed from './LocalFeed';
 import { FileText, Layout, Users, User, MapPin, Star, MessageSquare } from 'lucide-react';
@@ -13,7 +14,7 @@ import type { RegionalTopicItem, RegionalTopicsSseData } from '../types/clientTy
 const Home: React.FC = () => {
   const { user } = useAuth();
   const { profile, setCurrentProfile } = useProfile();
-  const { userTopics, userTopicsLoading } = useTopics();
+  const { userTopics, userTopicsLoading, followedTopics, followedTopicsLoading } = useTopics();
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
 
   const [regionalTopics, setRegionalTopics] = useState<RegionalTopicItem[]>([]);
@@ -28,8 +29,7 @@ const Home: React.FC = () => {
   useEffect(() => {
     const hasSeenWelcome = sessionStorage.getItem('hasSeenWelcome');
     if (user && !hasSeenWelcome) {
-      fetch('/api/regional/activity', { credentials: 'include' })
-        .then(res => res.json())
+      api.get<{ region?: string | null }>('/api/regional/activity')
         .then(data => {
           setUserRegion(data.region || null);
           setShowWelcomeModal(true);
@@ -97,7 +97,11 @@ const Home: React.FC = () => {
                 <MapPin size={20} />
                 Local Pulse
               </h3>
-              <LocalFeed />
+              <LocalFeed
+                regionalTopics={regionalTopics}
+                region={region}
+                regionalMessage={regionalMessage}
+              />
             </div>
           </div>
         </div>
@@ -121,14 +125,14 @@ const Home: React.FC = () => {
               <h2 className="home__feed-title">Followed Topics</h2>
             </div>
             <div className="home__feed-body">
-              {userTopicsLoading ? (
+              {followedTopicsLoading ? (
                 <div className="home__skeleton-list">
                   <div className="home__skeleton-row" />
                   <div className="home__skeleton-row" />
                 </div>
-              ) : userTopics.length > 0 ? (
+              ) : followedTopics.length > 0 ? (
                 <div className="home__topic-list">
-                  {userTopics.slice(0, 5).map((topic) => (
+                  {followedTopics.slice(0, 5).map((topic) => (
                     <Link 
                       key={topic.id} 
                       to={`/topics/${topic.id}`}
@@ -145,7 +149,7 @@ const Home: React.FC = () => {
                         <div className="home__topic-stats">
                           <div className="home__topic-count">
                             <MessageSquare size={12} />
-                            <span className="home__topic-count-value">12</span>
+                            <span className="home__topic-count-value">{topic.posts?.length || 0}</span>
                           </div>
                         </div>
                       </div>
@@ -162,8 +166,8 @@ const Home: React.FC = () => {
                 </div>
               )}
               
-              {userTopics.length > 5 && (
-                <Link to="/topics" className="home__view-all">
+              {followedTopics.length > 5 && (
+                <Link to="/followed" className="home__view-all">
                   View all followed topics →
                 </Link>
               )}

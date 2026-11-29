@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
+import { api, ApiError } from '../lib/api';
 import { Button } from './ui/button';
 import type { Ad, AdPlacement, AdFormData, AdStats } from '../types/clientTypes';
 import { 
@@ -45,25 +46,19 @@ const AdminDashboard: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [adsRes, statsRes] = await Promise.all([
-        fetch('/api/admin/ads/all', { credentials: 'include' }),
-        fetch('/api/admin/ads/stats', { credentials: 'include' })
+      const [adsData, statsData] = await Promise.all([
+        api.get<{ ads?: Ad[] }>('/api/admin/ads/all'),
+        api.get<{ stats: AdStats }>('/api/admin/ads/stats')
       ]);
-
-      if (!adsRes.ok || !statsRes.ok) {
-        if (adsRes.status === 403 || statsRes.status === 403) {
-          throw new Error('Access denied. Admin privileges required.');
-        }
-        throw new Error('Failed to fetch data');
-      }
-
-      const adsData = await adsRes.json();
-      const statsData = await statsRes.json();
 
       setAds(adsData.ads || []);
       setStats(statsData.stats);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load data');
+      if (err instanceof ApiError && err.status === 403) {
+        setError('Access denied. Admin privileges required.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Failed to load data');
+      }
     } finally {
       setLoading(false);
     }
@@ -75,19 +70,10 @@ const AdminDashboard: React.FC = () => {
     setError(null);
 
     try {
-      const url = editingAd 
-        ? `/api/admin/ads/${editingAd.id}` 
-        : '/api/admin/ads';
-      
-      const response = await fetch(url, {
-        method: editingAd ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(formData)
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to save ad');
+      if (editingAd) {
+        await api.put(`/api/admin/ads/${editingAd.id}`, formData);
+      } else {
+        await api.post('/api/admin/ads', formData);
       }
 
       setShowForm(false);
@@ -117,14 +103,7 @@ const AdminDashboard: React.FC = () => {
     if (!confirm('Confirm termination of this promotion?')) return;
 
     try {
-      const response = await fetch(`/api/admin/ads/${adId}`, {
-        method: 'DELETE',
-        credentials: 'include'
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to delete ad');
-      }
+      await api.delete(`/api/admin/ads/${adId}`);
 
       fetchData();
     } catch (err) {
@@ -134,16 +113,7 @@ const AdminDashboard: React.FC = () => {
 
   const handleToggleActive = async (ad: Ad) => {
     try {
-      const response = await fetch(`/api/admin/ads/${ad.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ isActive: !ad.isActive })
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to update ad');
-      }
+      await api.put(`/api/admin/ads/${ad.id}`, { isActive: !ad.isActive });
 
       fetchData();
     } catch (err) {

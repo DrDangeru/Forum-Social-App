@@ -76,7 +76,7 @@ const PersonalDetailsPage: React.FC<PersonalDetailsProps> = ({ isOwner }) => {
     }
   }, [profile]);
 
-  const handleChange = (field: string, value: any) => {
+  const handleChange = (field: string, value: unknown) => {
     setDetails((prevDetails) => {
       // Handle nested properties (e.g., 'profile.relationshipStatus')
       if (field.includes('.')) {
@@ -115,17 +115,10 @@ const PersonalDetailsPage: React.FC<PersonalDetailsProps> = ({ isOwner }) => {
     if (!isOwner || !user) return;
     setSettingsError(null);
     try {
-      const [historyRes, settingsRes] = await Promise.all([
-        fetch('/api/settings/login-history', { credentials: 'include' }),
-        fetch('/api/settings/ip-restriction', { credentials: 'include' })
+      const [historyData, settingsData] = await Promise.all([
+        api.get<{ history?: LoginHistory[] }>('/api/settings/login-history'),
+        api.get<IpRestrictionSettings>('/api/settings/ip-restriction')
       ]);
-
-      if (!historyRes.ok || !settingsRes.ok) {
-        throw new Error('Failed to fetch settings');
-      }
-
-      const historyData = await historyRes.json();
-      const settingsData = await settingsRes.json();
 
       setLoginHistory(historyData.history || []);
       setIpSettings(settingsData);
@@ -150,16 +143,7 @@ const PersonalDetailsPage: React.FC<PersonalDetailsProps> = ({ isOwner }) => {
         ? '/api/settings/ip-restriction/disable'
         : '/api/settings/ip-restriction/enable';
       
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        credentials: 'include'
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to update IP restriction');
-      }
-
-      const data = await response.json();
+      const data = await api.post<IpRestrictionSettings>(endpoint);
       setIpSettings({
         ...ipSettings,
         ipRestricted: data.ipRestricted,
@@ -173,7 +157,7 @@ const PersonalDetailsPage: React.FC<PersonalDetailsProps> = ({ isOwner }) => {
     }
   };
 
-  const parseUserAgent = (ua: string | null): { name: string; icon: any } => {
+  const parseUserAgent = (ua: string | null): { name: string; icon: React.ComponentType<{ className?: string }> } => {
     if (!ua) return { name: 'Unknown device', icon: Monitor };
     if (ua.includes('Windows')) return { name: 'Windows', icon: Monitor };
     if (ua.includes('Mac')) return { name: 'macOS', icon: Monitor };
@@ -202,7 +186,7 @@ const PersonalDetailsPage: React.FC<PersonalDetailsProps> = ({ isOwner }) => {
       });
       
       // Upload file to server - don't specify content-type, let browser set it
-      const uploadData = await api.post(`/api/upload/${user.userId}`, formData);
+      const uploadData = await api.post<{ files?: Array<{ path?: string; filename: string }> }>(`/api/upload/${user.userId}`, formData);
       console.log('Profile picture upload response:', uploadData);
       
       if (!uploadData.files || uploadData.files.length === 0) {
@@ -256,14 +240,14 @@ const PersonalDetailsPage: React.FC<PersonalDetailsProps> = ({ isOwner }) => {
       })));
       
       // Upload files to server - let browser set the Content-Type header
-      const galleryData = await api.post(`/api/upload/${user.userId}`, formData);
+      const galleryData = await api.post<{ files?: Array<{ path?: string; filename: string }> }>(`/api/upload/${user.userId}`, formData);
       console.log('Gallery upload response:', galleryData);
       
       if (galleryData.files && galleryData.files.length > 0) {
         // Add the server-relative paths to the gallery
         const newPaths = galleryData.files
-          .filter((file: any) => file && (file.path || file.filename))
-          .map((file: any) => file.path || `/uploads/${user.userId}/${file.filename}`);
+          .filter((file): file is { path?: string; filename: string } => Boolean(file && (file.path || file.filename)))
+          .map((file) => file.path || `/uploads/${user.userId}/${file.filename}`);
         
         if (newPaths.length > 0) {
           const updatedGallery = [...galleryImages, ...newPaths];

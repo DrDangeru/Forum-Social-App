@@ -52,7 +52,7 @@ export const Posts: React.FC<PostsProps> = ({
   };
 
   const handleCreatePost = async () => {
-    if (onCreatePost && newPostContent.trim()) {
+    if (onCreatePost && (newPostContent.trim() || newPostImage)) {
       setLoading(true);
       try {
         await onCreatePost(newPostContent, newPostImage);
@@ -210,7 +210,7 @@ export const Posts: React.FC<PostsProps> = ({
 
               <Button 
                 onClick={handleCreatePost}
-                disabled={!newPostContent.trim() || loading}
+                disabled={(!newPostContent.trim() && !newPostImage) || loading}
                 className="posts__transmit"
               >
                 <Zap size={20} className="posts__transmit-icon" /> Transmit Intel

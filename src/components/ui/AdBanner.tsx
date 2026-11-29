@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { Ad, AdBannerProps } from '../../types/clientTypes';
+import { api } from '../../lib/api';
 import './AdBanner.css';
 
 const AdBanner: React.FC<AdBannerProps> = ({ placement = 'banner',
@@ -13,11 +14,8 @@ const AdBanner: React.FC<AdBannerProps> = ({ placement = 'banner',
 
   const fetchAd = async () => {
     try {
-      const response = await fetch(`/api/ads/placement/${placement}`);
-      if (response.ok) {
-        const data = await response.json();
-        setAd(data.ad);
-      }
+      const data = await api.get<{ ad: Ad | null }>(`/api/ads/placement/${placement}`);
+      setAd(data.ad);
     } catch (error) {
       console.error('Error fetching ad:', error);
     } finally {
@@ -25,21 +23,27 @@ const AdBanner: React.FC<AdBannerProps> = ({ placement = 'banner',
     }
   };
 
+  const openSafeUrl = (rawUrl: unknown) => {
+    if (typeof rawUrl !== 'string') return;
+    try {
+      const parsed = new URL(rawUrl, window.location.origin);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        window.open(parsed.href, '_blank', 'noopener,noreferrer');
+      }
+    } catch {
+      // Ignore invalid URLs
+    }
+  };
+
   const handleClick = async () => {
     if (!ad) return;
     
     try {
-      const response = await fetch(`/api/ads/click/${ad.id}`, {
-        method: 'POST'
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        window.open(data.linkUrl, '_blank', 'noopener,noreferrer');
-      }
+      const data = await api.post<{ linkUrl: string }>(`/api/ads/click/${ad.id}`);
+      openSafeUrl(data.linkUrl);
     } catch (error) {
       console.error('Error tracking click:', error);
-      window.open(ad.linkUrl, '_blank', 'noopener,noreferrer');
+      openSafeUrl(ad.linkUrl);
     }
   };
 

@@ -6,6 +6,7 @@ import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { MapPin, Plus, MessageSquare, Settings, Globe, ShieldAlert, Zap } from 'lucide-react';
+import { api, apiErrorMessage } from '../lib/api';
 import type { RegionalTopic } from '../types/clientTypes';
 
 import './RegionalFeed.css';
@@ -32,16 +33,11 @@ const RegionalFeed: React.FC = () => {
   const fetchRegionalTopics = async () => {
     setLoading(true);
     try {
-      const response = await fetch('/api/regional/topics', { credentials: 'include' });
-      if (response.ok) {
-        const data = await response.json();
-        setTopics(data.topics || []);
-        setRegion(data.region);
-        if (!data.region) {
-          setShowRegionSetting(true);
-        }
-      } else {
-        setError('Failed to fetch regional topics');
+      const data = await api.get<{ topics?: RegionalTopic[]; region: string | null }>('/api/regional/topics');
+      setTopics(data.topics || []);
+      setRegion(data.region);
+      if (!data.region) {
+        setShowRegionSetting(true);
       }
     } catch (err) {
       console.error('Error fetching regional topics:', err);
@@ -55,23 +51,14 @@ const RegionalFeed: React.FC = () => {
     if (!newRegion.trim()) return;
     
     try {
-      const response = await fetch('/api/regional/set-region', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ region: newRegion.trim() })
+      const data = await api.put<{ region: string }>('/api/regional/set-region', {
+        region: newRegion.trim()
       });
-
-      if (response.ok) {
-        const data = await response.json();
-        setRegion(data.region);
-        setShowRegionSetting(false);
-        setNewRegion('');
-        fetchRegionalTopics();
-      } else {
-        setError('Failed to set region');
-      }
-    } catch (err) {
+      setRegion(data.region);
+      setShowRegionSetting(false);
+      setNewRegion('');
+      fetchRegionalTopics();
+    } catch {
       setError('Failed to set region');
     }
   };
@@ -82,28 +69,16 @@ const RegionalFeed: React.FC = () => {
 
     setCreating(true);
     try {
-      const response = await fetch('/api/regional/topics', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          title: newTitle.trim(),
-          description: newDescription.trim()
-        })
+      const data = await api.post<{ topic: RegionalTopic }>('/api/regional/topics', {
+        title: newTitle.trim(),
+        description: newDescription.trim()
       });
-
-      if (response.ok) {
-        const data = await response.json();
-        setTopics(prev => [data.topic, ...prev]);
-        setNewTitle('');
-        setNewDescription('');
-        setShowNewTopic(false);
-      } else {
-        const data = await response.json();
-        setError(data.error || 'Failed to create topic');
-      }
+      setTopics(prev => [data.topic, ...prev]);
+      setNewTitle('');
+      setNewDescription('');
+      setShowNewTopic(false);
     } catch (err) {
-      setError('Failed to create topic');
+      setError(apiErrorMessage(err, 'Failed to create topic'));
     } finally {
       setCreating(false);
     }

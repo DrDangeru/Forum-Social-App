@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
+import { api } from '../lib/api';
 import { Button } from './ui/button';
 import type { LoginHistory, IpRestrictionSettings } from '../types/clientTypes';
 import { 
@@ -37,17 +38,10 @@ const SettingsPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [historyRes, settingsRes] = await Promise.all([
-        fetch('/api/settings/login-history', { credentials: 'include' }),
-        fetch('/api/settings/ip-restriction', { credentials: 'include' })
+      const [historyData, settingsData] = await Promise.all([
+        api.get<{ history?: LoginHistory[] }>('/api/settings/login-history'),
+        api.get<IpRestrictionSettings>('/api/settings/ip-restriction')
       ]);
-
-      if (!historyRes.ok || !settingsRes.ok) {
-        throw new Error('Failed to fetch settings');
-      }
-
-      const historyData = await historyRes.json();
-      const settingsData = await settingsRes.json();
 
       setLoginHistory(historyData.history || []);
       setIpSettings(settingsData);
@@ -70,16 +64,7 @@ const SettingsPage: React.FC = () => {
         ? '/api/settings/ip-restriction/disable'
         : '/api/settings/ip-restriction/enable';
       
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        credentials: 'include'
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to update IP restriction');
-      }
-
-      const data = await response.json();
+      const data = await api.post<IpRestrictionSettings>(endpoint);
       setIpSettings({
         ...ipSettings,
         ipRestricted: data.ipRestricted,

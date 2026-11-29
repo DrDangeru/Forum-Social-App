@@ -4,6 +4,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { useFriends } from '../hooks/useFriends';
+import { api } from '../lib/api';
 import { BasicProfile } from '../types/clientTypes';
 import { getInitials } from '../lib/utils';
 import { Search, UserPlus } from 'lucide-react';
@@ -24,13 +25,7 @@ const AddFriend: React.FC = () => {
     setSearchError(null);
     
     try {
-      const response = await fetch(`/api/users/search?q=${encodeURIComponent(searchTerm)}`);
-      
-      if (!response.ok) {
-        throw new Error('Failed to search for users');
-      }
-      
-      const data = await response.json();
+      const data = await api.get<BasicProfile[]>(`/api/users/search?q=${encodeURIComponent(searchTerm)}`);
       setSearchResults(data);
     } catch (error) {
       setSearchError(error instanceof Error ? error.message : 'An error occurred');

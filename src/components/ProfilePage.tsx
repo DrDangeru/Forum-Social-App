@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { useAuth } from '../hooks/useAuth';
 import { useFriends } from '../hooks/useFriends';
+import { api } from '../lib/api';
 import type { Profile } from '../types/clientTypes';
 import { Button } from './ui/button';
 import UserTopics from './UserTopics';
@@ -10,20 +11,17 @@ import './ProfilePage.css';
 const ProfilePage: React.FC = () => {
   const { userId } = useParams<{ userId: string }>();
   const { user } = useAuth();
-  const { isFriend } = useFriends();
+  const { isFriend, sendFriendRequest, getFriendRequestStatus } = useFriends();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const response = await fetch(`/api/profile/${userId}`);
-        if (!response.ok) {
-          throw new Error('Failed to fetch profile');
-        }
-        const data = await response.json();
+        const data = await api.get<Profile>(`/api/profile/${userId}`);
         setProfile(data);
       } catch (err) {
         setError('Failed to load profile');
@@ -40,6 +38,16 @@ const ProfilePage: React.FC = () => {
 
   const handleStartTopic = () => {
     navigate('/topics');
+  };
+
+  const handleShareDossier = async () => {
+    try {
+      await navigator.clipboard?.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy profile link:', err);
+    }
   };
 
   if (loading) return (
@@ -110,8 +118,16 @@ const ProfilePage: React.FC = () => {
 
             <div className="profile-page__actions">
               {userId && !isFriend(userId) && user?.userId !== userId && (
-                <Button className="profile-page__recruit-button">
-                  Recruit Operative
+                <Button
+                  onClick={() => sendFriendRequest(userId)}
+                  disabled={getFriendRequestStatus(userId) !== 'none'}
+                  className="profile-page__recruit-button"
+                >
+                  {getFriendRequestStatus(userId) === 'sent'
+                    ? 'Uplink Pending'
+                    : getFriendRequestStatus(userId) === 'received'
+                      ? 'Request Incoming'
+                      : 'Recruit Operative'}
                 </Button>
               )}
               {user?.userId === userId && (
@@ -122,8 +138,12 @@ const ProfilePage: React.FC = () => {
                   Broadcast Intel
                 </Button>
               )}
-              <Button variant="outline" className="profile-page__share-button">
-                Share Dossier
+              <Button
+                variant="outline"
+                onClick={handleShareDossier}
+                className="profile-page__share-button"
+              >
+                {copied ? 'Link Copied' : 'Share Dossier'}
               </Button>
             </div>
           </div>

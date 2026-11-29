@@ -29,7 +29,11 @@ import Alerts from './components/Alerts';
 
 // Protected Route wrapper component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return <div className="app-shell__loading">Loading...</div>;
+  }
   
   if (!isAuthenticated) {
     return <Navigate to="/login" />;

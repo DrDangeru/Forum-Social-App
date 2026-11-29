@@ -25,7 +25,7 @@ const Feed: React.FC = () => {
   const fetchFeed = useCallback(async () => {
     try {
       setLoading(true);
-      const feedItems = await api.get('/api/feed');
+      const feedItems = await api.get<FeedItem[]>('/api/feed');
       setItems(feedItems);
       setError(null);
     } catch (err) {
@@ -56,7 +56,7 @@ const Feed: React.FC = () => {
       return;
     }
 
-    if (!replyContent.trim()) return;
+    if (!replyContent.trim() && !replyImage) return;
 
     try {
       setIsReplySubmitting(true);
@@ -253,7 +253,7 @@ const Feed: React.FC = () => {
                           <Button
                             size="sm"
                             onClick={() => handleSubmitReply(item.topicId)}
-                            disabled={isReplySubmitting || !replyContent.trim()}
+                            disabled={isReplySubmitting || (!replyContent.trim() && !replyImage)}
                             className="feed__send-button"
                           >
                             {isReplySubmitting ? 'Transmitting...' : 'Post Intel'}

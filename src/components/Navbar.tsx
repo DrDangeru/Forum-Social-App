@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { Bell, Shield } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
 import { useAuth } from '../hooks/useAuth';
@@ -14,7 +14,6 @@ import './Navbar.css';
 const Navbar = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const { profile } = useProfile();
-  const navigate = useNavigate();
   const [alertCounts, setAlertCounts] = useState<AlertCounts>({
     friendRequests: 0,
     groupInvitations: 0,
@@ -39,7 +38,6 @@ const Navbar = () => {
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
   };
 
   return (
@@ -59,7 +57,7 @@ const Navbar = () => {
                   to="/friends"
                   className="navbar__link"
                 >
-                  Friends ({profile?.friends?.length || 0})
+                  Friends
                   {alertCounts.friendRequests > 0 && (
                     <span className="navbar__dot" />
                   )}

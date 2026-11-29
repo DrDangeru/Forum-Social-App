@@ -9,31 +9,48 @@ import type {
 } from '../types/clientTypes';
 
 import './LocalFeed.css';
-const LocalFeed: React.FC = () => {
-  const [regionalTopics, setRegionalTopics] = useState<RegionalTopicItem[]>([]);
+interface LocalFeedProps {
+  regionalTopics?: RegionalTopicItem[];
+  region?: string | null;
+  regionalMessage?: string | null;
+}
+
+const LocalFeed: React.FC<LocalFeedProps> = ({
+  regionalTopics: propRegionalTopics,
+  region: propRegion,
+  regionalMessage: propRegionalMessage
+}) => {
+  const [internalRegionalTopics, setInternalRegionalTopics] = useState<RegionalTopicItem[]>([]);
   const [followedTopics, setFollowedTopics] = useState<FollowedTopicItem[]>([]);
-  const [region, setRegion] = useState<string | null>(null);
-  const [regionalMessage, setRegionalMessage] = useState<string | null>(null);
+  const [internalRegion, setInternalRegion] = useState<string | null>(null);
+  const [internalRegionalMessage, setInternalRegionalMessage] = useState<string | null>(null);
   
   const regionalEventSource = useRef<EventSource | null>(null);
   const followedEventSource = useRef<EventSource | null>(null);
+  const hasRegionalProps = propRegionalTopics !== undefined;
+
+  const regionalTopics = hasRegionalProps ? propRegionalTopics : internalRegionalTopics;
+  const region = hasRegionalProps ? (propRegion ?? null) : internalRegion;
+  const regionalMessage = hasRegionalProps ? (propRegionalMessage ?? null) : internalRegionalMessage;
 
   useEffect(() => {
-    // Connect to regional topics SSE
-    regionalEventSource.current = new EventSource('/api/sse/regional-topics', {
-      withCredentials: true
-    });
+    if (!hasRegionalProps) {
+      // Connect to regional topics SSE only when not provided via props
+      regionalEventSource.current = new EventSource('/api/sse/regional-topics', {
+        withCredentials: true
+      });
 
-    regionalEventSource.current.addEventListener('regional-topics', (event) => {
-      const data: RegionalTopicsSseData = JSON.parse(event.data);
-      setRegionalTopics(data.topics);
-      setRegion(data.region);
-      setRegionalMessage(data.message || null);
-    });
+      regionalEventSource.current.addEventListener('regional-topics', (event) => {
+        const data: RegionalTopicsSseData = JSON.parse(event.data);
+        setInternalRegionalTopics(data.topics);
+        setInternalRegion(data.region);
+        setInternalRegionalMessage(data.message || null);
+      });
 
-    regionalEventSource.current.onerror = () => {
-      console.error('Regional SSE connection error');
-    };
+      regionalEventSource.current.onerror = () => {
+        console.error('Regional SSE connection error');
+      };
+    }
 
     // Connect to followed topics SSE
     followedEventSource.current = new EventSource('/api/sse/followed-topics', {
@@ -54,7 +71,7 @@ const LocalFeed: React.FC = () => {
       regionalEventSource.current?.close();
       followedEventSource.current?.close();
     };
-  }, []);
+  }, [hasRegionalProps]);
 
   return (
     <div className="local-feed__root">

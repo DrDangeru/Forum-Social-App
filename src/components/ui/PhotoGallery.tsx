@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useAuth } from '../../hooks/useAuth';
+import { useProfile } from '../../hooks/useProfile';
 import { useDropzone } from 'react-dropzone';
 import { Trash2, User, Upload, Image as ImageIcon, Camera, ShieldCheck, Zap, ArrowLeft, RefreshCw, X } from 'lucide-react';
 import type { UserPhoto } from '../../types/clientTypes';
@@ -10,8 +11,10 @@ import './PhotoGallery.css';
 
 export default function PhotoGalleryPage() {
   const { user } = useAuth();
+  const { profile, setCurrentProfile } = useProfile();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const activeAvatarUrl = profile?.avatarUrl || user?.avatarUrl;
 
   // Fetch user's photos
   const { data: photos = [], isLoading } = useQuery({
@@ -44,6 +47,9 @@ export default function PhotoGalleryPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
+      if (user?.userId) {
+        setCurrentProfile(user.userId);
+      }
     }
   });
 
@@ -130,7 +136,7 @@ export default function PhotoGalleryPage() {
             <div className="photo-gallery__profile-body">
               <div className="photo-gallery__avatar-frame">
                 <img
-                  src={user.avatarUrl || '/default-avatar.jpg'}
+                  src={activeAvatarUrl || '/default-avatar.jpg'}
                   alt="Profile"
                   className="photo-gallery__avatar"
                 />
@@ -197,15 +203,15 @@ export default function PhotoGalleryPage() {
                     className="photo-gallery__photo neo-brutal-card"
                   >
                     <img
-                      src={photo.file_path}
-                      alt={photo.original_name}
-                      className={['photo-gallery__photo-image', user.avatarUrl === photo.file_path && "photo-gallery__photo-image--active"].filter(Boolean).join(' ')}
+                      src={photo.filePath}
+                      alt={photo.originalName}
+                      className={['photo-gallery__photo-image', activeAvatarUrl === photo.filePath && "photo-gallery__photo-image--active"].filter(Boolean).join(' ')}
                     />
                     
                     {/* Overlay Actions */}
                     <div className="photo-gallery__photo-overlay">
                       <Button
-                        onClick={() => setProfilePicMutation.mutate(photo.file_path)}
+                        onClick={() => setProfilePicMutation.mutate(photo.filePath)}
                         className="photo-gallery__photo-action photo-gallery__photo-action--set"
                       >
                         <User size={12} strokeWidth={3} className="photo-gallery__action-icon" /> Set Identification
@@ -221,7 +227,7 @@ export default function PhotoGalleryPage() {
                     </div>
                     
                     {/* Badge */}
-                    {user.avatarUrl === photo.file_path && (
+                    {activeAvatarUrl === photo.filePath && (
                       <div className="photo-gallery__active-badge">
                         <ShieldCheck size={12} />
                         <span>ACTIVE_ID</span>

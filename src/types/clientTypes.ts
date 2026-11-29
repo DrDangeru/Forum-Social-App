@@ -381,10 +381,11 @@ export interface PostsProps {
 
 export interface UserPhoto {
   id: number;
-  file_path: string;
-  original_name: string;
+  filePath: string;
+  originalName: string;
+  filename?: string;
   userId: string;
-  created_at: string;
+  createdAt: string;
   size: number;
   mimetype: string;
 }

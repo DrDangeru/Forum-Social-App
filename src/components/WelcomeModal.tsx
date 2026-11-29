@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { MapPin, Users, Star, X, Globe } from 'lucide-react';
+import { api } from '../lib/api';
 import type { WelcomeModalProps } from '../types/clientTypes';
 
 import './WelcomeModal.css';
@@ -20,19 +21,10 @@ const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose, userName, 
   const handleSetRegion = async () => {
     if (!newRegion.trim()) return;
     try {
-      const res = await fetch('/api/regional/set-region', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ region: newRegion.trim() })
-      });
-      if (res.ok) {
-        setRegionSet(true);
-        setNewRegion('');
-        setError(null);
-      } else {
-        setError('Failed to set region');
-      }
+      await api.put('/api/regional/set-region', { region: newRegion.trim() });
+      setRegionSet(true);
+      setNewRegion('');
+      setError(null);
     } catch {
       setError('Failed to set region');
     }

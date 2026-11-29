@@ -3,6 +3,7 @@ import { Button } from './ui/button';
 import { useEffect, useState } from 'react';
 import { User, Topic } from '../types/clientTypes';
 import { useAuth } from '@/hooks/useAuth';
+import { api } from '../lib/api';
 import { useNavigate } from 'react-router';
 import { 
   Users, 
@@ -31,42 +32,14 @@ const Followed = () => {
     }
 
     try {
-      const [friendsRes, friendsTopicsRes, userTopicsRes] = await Promise.all([
-        // Fetch friends
-        fetch(`http://localhost:3001/api/friends/${currentUserId}`, {
-          credentials: 'include',
-        }),
-        // Fetch friends' public topics
-        fetch(`http://localhost:3001/api/topics/friends/${currentUserId}`, {
-          credentials: 'include',
-        }),
-        // Fetch user's own topics
-        fetch(`http://localhost:3001/api/topics/user/${currentUserId}`, {
-          credentials: 'include',
-        }),
+      const [friendsData, friendsTopicsData, userTopicsData] = await Promise.all([
+        api.get<User[]>(`/api/friends/${currentUserId}`),
+        api.get<Topic[]>(`/api/topics/friends/${currentUserId}`),
+        api.get<Topic[]>(`/api/topics/user/${currentUserId}`),
       ]);
 
-      if (!friendsRes.ok || !friendsTopicsRes.ok || !userTopicsRes.ok) {
-        // Log specific errors
-        if (!friendsRes.ok) console.error('Failed to fetch friends:', friendsRes.status,
-           await friendsRes.text());
-        if (!friendsTopicsRes.ok) console.error('Failed to fetch friends topics:',
-           friendsTopicsRes.status, await friendsTopicsRes.text());
-        if (!userTopicsRes.ok) console.error('Failed to fetch user topics:', 
-          userTopicsRes.status, await userTopicsRes.text());
-        throw new Error("Failed to fetch data");
-      }
-
-      const friendsData = await friendsRes.json();
-      const friendsTopicsData = await friendsTopicsRes.json();
-      const userTopicsData = await userTopicsRes.json();
-
-      console.log("API Response - Friends:", friendsData); // Log friends
-      console.log("API Response - Friends' Topics:", friendsTopicsData); // Log friends' topics
-      console.log("API Response - User topics:", userTopicsData);
-
-      setFollowedUsers(friendsData); // Update state with friends data
-      setFollowedTopics(friendsTopicsData); // Update state with friends' topics data
+      setFollowedUsers(friendsData);
+      setFollowedTopics(friendsTopicsData);
       setUserTopics(userTopicsData);
     } catch (error) {
       console.error('Error fetching follow data:', error);
@@ -276,7 +249,9 @@ const Followed = () => {
                       </div>
                       <div className="followed__squad-text">
                         <p className="followed__squad-name">@{followedUser.username}</p>
-                        <p className="followed__squad-email">{followedUser.email}</p>
+                        <p className="followed__squad-email">
+                          {`${followedUser.firstName || ''} ${followedUser.lastName || ''}`.trim() || followedUser.email}
+                        </p>
                       </div>
                       <div className="followed__squad-status">
                         <div className="followed__squad-status-dot" />
