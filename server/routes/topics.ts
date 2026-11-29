@@ -12,15 +12,17 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
+
 // Configure Multer storage
 const storage = multer.diskStorage({
   destination: (req, _file, cb) => {
     const authUserId = (req as AuthRequest).user?.userId;
-    const userId = authUserId || (req.query.userId as string | undefined); 
-    if (!userId) {
-      cb(new Error('User ID is required'), '');
+    if (!authUserId) {
+      cb(new Error('Unauthorized'), '');
       return;
     }
+    const safeUserId = path.basename(authUserId);
     
     // Create uploads directory if it doesn't exist
     const uploadsDir = path.join(__dirname, '..', 'uploads');
@@ -29,13 +31,14 @@ const storage = multer.diskStorage({
     }
     
     // Create user-specific directory
-    const uploadPath = path.join(uploadsDir, userId);
+    const uploadPath = path.join(uploadsDir, safeUserId);
     fs.mkdirSync(uploadPath, { recursive: true });
     cb(null, uploadPath);
   },
   filename: (_req, file, cb) => {
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `${uniqueSuffix}-${file.originalname}`);
+    const safeBase = path.basename(file.originalname).replace(/[^a-zA-Z0-9._-]/g, '_');
+    cb(null, `${uniqueSuffix}-${safeBase}`);
   }
 });
 
@@ -45,8 +48,8 @@ const upload = multer({
     fileSize: 5 * 1024 * 1024, // 5MB
   },
   fileFilter: (_req, file, cb) => {
-    if (!file.mimetype.startsWith('image/')) {
-      return cb(new Error('Only image files are allowed'));
+    if (!ALLOWED_IMAGE_MIMES.has(file.mimetype)) {
+      return cb(new Error('Only JPEG, PNG, GIF, and WebP image files are allowed'));
     }
     cb(null, true);
   }
@@ -61,37 +64,55 @@ const uploadSingleImage: express.RequestHandler = (req, res, next) => {
   return next();
 };
 
-// Helper function to get posts for a topic
+// Helper function to get posts for a single topic
 const getPostsForTopic = (topicId: number): Post[] => {
-  let posts: Post[] = [];
+  return getPostsByTopicIds([topicId]).get(topicId) || [];
+};
+
+// Batched helper to fetch posts for multiple topics in a single query
+const getPostsByTopicIds = (topicIds: number[]): Map<number, Post[]> => {
+  const postsByTopic = new Map<number, Post[]>();
+  if (topicIds.length === 0) {
+    return postsByTopic;
+  }
+
   try {
+    const placeholders = topicIds.map(() => '?').join(', ');
     const rawPosts = db.prepare(`
       SELECT p.id, p.topicId, p.content, p.createdBy, p.createdAt, p.updatedAt,
              u.username as authorUsername, u.avatarUrl as authorAvatarUrl, p.imageUrl
       FROM posts p
       JOIN users u ON p.createdBy = u.userId
-      WHERE p.topicId = ?
+      WHERE p.topicId IN (${placeholders})
       ORDER BY p.createdAt ASC
-    `).all(topicId) as 
-    { id: number; topicId: number; content: string; createdBy: string; createdAt: string; 
+    `).all(...topicIds) as
+    { id: number; topicId: number; content: string; createdBy: string; createdAt: string;
       updatedAt: string; authorUsername: string; authorAvatarUrl: string | null;
       imageUrl: string | null }[];
 
-    posts = rawPosts.map((post) => ({
-      postId: post.id,
-      topicId: post.topicId,
-      posterId: post.createdBy,
-      content: post.content,
-      createdAt: post.createdAt,
-      updatedAt: post.updatedAt,
-      authorUsername: post.authorUsername,
-      authorAvatarUrl: post.authorAvatarUrl,
-      imageUrl: post.imageUrl || null
-    }));
+    for (const post of rawPosts) {
+      const mapped: Post = {
+        postId: post.id,
+        topicId: post.topicId,
+        posterId: post.createdBy,
+        content: post.content,
+        createdAt: post.createdAt,
+        updatedAt: post.updatedAt,
+        authorUsername: post.authorUsername,
+        authorAvatarUrl: post.authorAvatarUrl,
+        imageUrl: post.imageUrl || null
+      };
+      const existing = postsByTopic.get(post.topicId);
+      if (existing) {
+        existing.push(mapped);
+      } else {
+        postsByTopic.set(post.topicId, [mapped]);
+      }
+    }
   } catch (err) {
     console.log('Posts table may not exist yet:', err);
   }
-  return posts;
+  return postsByTopic;
 };
 
 // Get all topics
@@ -99,28 +120,25 @@ router.get('/', (_req: Request, res: Response) => {
   try {
     const topics = db.prepare(`
       SELECT DISTINCT t.id, t.title, t.description, t.createdAt, 
-             u.username as creatorUsername, ut.userId as createdBy,
+             u.username as creatorUsername, COALESCE(ut.userId, t.createdBy) as createdBy,
              t.isPublic, t.updatedAt
       FROM topics t
-      JOIN userTopics ut ON t.id = ut.topicId
-      JOIN users u ON ut.userId = u.userId
+      LEFT JOIN userTopics ut ON t.id = ut.topicId
+      JOIN users u ON COALESCE(ut.userId, t.createdBy) = u.userId
       WHERE t.isPublic = 1
       ORDER BY t.createdAt DESC
     `).all() as { id: number; title: string; createdAt: string; 
       creatorUsername: string; createdBy: string; description: string | null; 
       isPublic: number | null; updatedAt: string | null }[];
 
-    // Get posts for each topic
-    const topicsWithPosts = topics.map((topic) => {
-      const posts = getPostsForTopic(topic.id);
-      return {
-        ...topic,
-        description: topic.description ?? topic.title,
-        isPublic: topic.isPublic === 1,
-        updatedAt: topic.updatedAt ?? topic.createdAt,
-        posts: posts
-      };
-    });
+    const postsByTopic = getPostsByTopicIds(topics.map(t => t.id));
+    const topicsWithPosts = topics.map((topic) => ({
+      ...topic,
+      description: topic.description ?? topic.title,
+      isPublic: topic.isPublic === 1,
+      updatedAt: topic.updatedAt ?? topic.createdAt,
+      posts: postsByTopic.get(topic.id) || []
+    }));
 
     res.json(topicsWithPosts);
   } catch (error) {
@@ -136,11 +154,11 @@ router.get('/followed/:userId', (req: Request, res: Response) => {
     // Get topics followed by the user
     const topics = db.prepare(`
       SELECT DISTINCT t.id, t.title, t.description, t.createdAt,
-             u.username as creatorUsername, ut.userId as createdBy,
+             u.username as creatorUsername, COALESCE(ut.userId, t.createdBy) as createdBy,
              t.isPublic, t.updatedAt, u.avatarUrl as creatorAvatarUrl
       FROM topics t
-      JOIN userTopics ut ON t.id = ut.topicId
-      JOIN users u ON ut.userId = u.userId
+      LEFT JOIN userTopics ut ON t.id = ut.topicId
+      JOIN users u ON COALESCE(ut.userId, t.createdBy) = u.userId
       LEFT JOIN follows f ON t.id = f.topicId AND f.followerId = ?
       WHERE f.topicId IS NOT NULL
       ORDER BY t.createdAt DESC
@@ -148,17 +166,14 @@ router.get('/followed/:userId', (req: Request, res: Response) => {
       creatorUsername: string; createdBy: string; description: string | null; 
       isPublic: number | null; updatedAt: string | null; creatorAvatarUrl: string | null }[];
 
-    // Get posts for each topic
-    const topicsWithPosts = topics.map((topic) => {
-      const posts = getPostsForTopic(topic.id);
-      return {
-        ...topic,
-        description: topic.description ?? topic.title,
-        isPublic: topic.isPublic === 1,
-        updatedAt: topic.updatedAt ?? topic.createdAt,
-        posts: posts
-      };
-    });
+    const postsByTopic = getPostsByTopicIds(topics.map(t => t.id));
+    const topicsWithPosts = topics.map((topic) => ({
+      ...topic,
+      description: topic.description ?? topic.title,
+      isPublic: topic.isPublic === 1,
+      updatedAt: topic.updatedAt ?? topic.createdAt,
+      posts: postsByTopic.get(topic.id) || []
+    }));
 
     res.json(topicsWithPosts);
   } catch (error) {
@@ -173,28 +188,25 @@ router.get('/user/:userId', (req: Request, res: Response) => {
     
     const topics = db.prepare(`
       SELECT DISTINCT t.id, t.title, t.description, t.createdAt,
-             u.username as creatorUsername, ut.userId as createdBy,
+             u.username as creatorUsername, COALESCE(ut.userId, t.createdBy) as createdBy,
              t.isPublic, t.updatedAt
       FROM topics t
-      JOIN userTopics ut ON t.id = ut.topicId
-      JOIN users u ON ut.userId = u.userId
-      WHERE ut.userId = ?
+      LEFT JOIN userTopics ut ON t.id = ut.topicId
+      JOIN users u ON COALESCE(ut.userId, t.createdBy) = u.userId
+      WHERE COALESCE(ut.userId, t.createdBy) = ?
       ORDER BY t.createdAt DESC
     `).all(userId) as { id: number; title: string; createdAt: string; 
       creatorUsername: string; createdBy: string; description: string | null; 
       isPublic: number | null; updatedAt: string | null }[];
 
-    // Get posts for each topic
-    const topicsWithPosts = topics.map((topic) => {
-      const posts = getPostsForTopic(topic.id);
-      return {
-        ...topic,
-        description: topic.description ?? topic.title,
-        isPublic: topic.isPublic === 1,
-        updatedAt: topic.updatedAt ?? topic.createdAt,
-        posts: posts
-      };
-    });
+    const postsByTopic = getPostsByTopicIds(topics.map(t => t.id));
+    const topicsWithPosts = topics.map((topic) => ({
+      ...topic,
+      description: topic.description ?? topic.title,
+      isPublic: topic.isPublic === 1,
+      updatedAt: topic.updatedAt ?? topic.createdAt,
+      posts: postsByTopic.get(topic.id) || []
+    }));
 
     res.json(topicsWithPosts);
   } catch (error) {
@@ -207,32 +219,18 @@ router.get('/friends/:userId', (req: Request, res: Response) => {
   try {
     const { userId } = req.params;
     
-    // Debug: Check friendships
-    const friendships = db.prepare(`
-      SELECT f.*, 
-             u1.username as userUsername,
-             u2.username as friendUsername
-      FROM friendships f
-      JOIN users u1 ON f.userId = u1.userId
-      JOIN users u2 ON f.friendId = u2.userId
-      WHERE (f.userId = ? OR f.friendId = ?)
-        AND f.status = 'accepted'
-    `).all(userId, userId);
-    
-    console.log('Debug - Friendships for user:', friendships);
-    
     const topics = db.prepare(`
       SELECT DISTINCT t.id, t.title, t.description, t.createdAt,
-             u.username as creatorUsername, ut.userId as createdBy,
+             u.username as creatorUsername, COALESCE(ut.userId, t.createdBy) as createdBy,
              t.isPublic, t.updatedAt, u.avatarUrl as creatorAvatarUrl
       FROM topics t
-      JOIN userTopics ut ON t.id = ut.topicId
-      JOIN users u ON ut.userId = u.userId
+      LEFT JOIN userTopics ut ON t.id = ut.topicId
+      JOIN users u ON COALESCE(ut.userId, t.createdBy) = u.userId
       JOIN friendships f ON (
-        (f.userId = ? AND f.friendId = ut.userId AND f.status = 'accepted') OR
-        (f.friendId = ? AND f.userId = ut.userId AND f.status = 'accepted')
+        (f.userId = ? AND f.friendId = COALESCE(ut.userId, t.createdBy) AND f.status = 'accepted') OR
+        (f.friendId = ? AND f.userId = COALESCE(ut.userId, t.createdBy) AND f.status = 'accepted')
       )
-      WHERE t.isPublic = 1 OR ut.userId IN (
+      WHERE t.isPublic = 1 OR COALESCE(ut.userId, t.createdBy) IN (
         SELECT f2.friendId
         FROM friendships f2
         WHERE f2.userId = ? AND f2.status = 'accepted'
@@ -246,17 +244,14 @@ router.get('/friends/:userId', (req: Request, res: Response) => {
       creatorUsername: string; createdBy: string; description: string | null; 
       isPublic: number | null; updatedAt: string | null; creatorAvatarUrl: string | null }[];
 
-    // Get posts for each topic
-    const topicsWithPosts = topics.map((topic) => {
-      const posts = getPostsForTopic(topic.id);
-      return {
-        ...topic,
-        description: topic.description ?? topic.title,
-        isPublic: topic.isPublic === 1,
-        updatedAt: topic.updatedAt ?? topic.createdAt,
-        posts: posts
-      };
-    });
+    const postsByTopic = getPostsByTopicIds(topics.map(t => t.id));
+    const topicsWithPosts = topics.map((topic) => ({
+      ...topic,
+      description: topic.description ?? topic.title,
+      isPublic: topic.isPublic === 1,
+      updatedAt: topic.updatedAt ?? topic.createdAt,
+      posts: postsByTopic.get(topic.id) || []
+    }));
 
     res.json(topicsWithPosts);
   } catch (error) {
@@ -268,18 +263,32 @@ router.get('/friends/:userId', (req: Request, res: Response) => {
 router.get('/:topicId', (req: Request, res: Response) => {
   try {
     const { topicId } = req.params;
+    const authUserId = (req as AuthRequest).user?.userId;
     
     const topic = db.prepare(`
       SELECT t.id, t.title, t.description, t.createdAt,
-             u.username as creatorUsername, ut.userId as createdBy,
+             u.username as creatorUsername, u.avatarUrl as creatorAvatarUrl,
+             COALESCE(ut.userId, t.createdBy) as createdBy,
              t.isPublic, t.updatedAt
       FROM topics t
-      JOIN userTopics ut ON t.id = ut.topicId
-      JOIN users u ON ut.userId = u.userId
+      LEFT JOIN userTopics ut ON t.id = ut.topicId
+      JOIN users u ON COALESCE(ut.userId, t.createdBy) = u.userId
       WHERE t.id = ?
+        AND (
+          t.isPublic = 1
+          OR COALESCE(ut.userId, t.createdBy) = ?
+          OR EXISTS (
+            SELECT 1 FROM friendships f
+            WHERE f.status = 'accepted'
+              AND (
+                (f.userId = ? AND f.friendId = COALESCE(ut.userId, t.createdBy))
+                OR (f.friendId = ? AND f.userId = COALESCE(ut.userId, t.createdBy))
+              )
+          )
+        )
       LIMIT 1
-    `).get(topicId) as { id: number; title: string; createdAt: string;
-      creatorUsername: string; createdBy: string; description: string | null;
+    `).get(topicId, authUserId ?? '', authUserId ?? '', authUserId ?? '') as { id: number; title: string; createdAt: string;
+      creatorUsername: string; creatorAvatarUrl: string | null; createdBy: string; description: string | null;
       isPublic: number | null; updatedAt: string | null } | null;
     
     if (!topic) {
@@ -305,82 +314,82 @@ router.get('/:topicId', (req: Request, res: Response) => {
 // Create a new topic with first post
 router.post('/', (req: Request, res: Response) => {
   try {
+    const authUserId = (req as AuthRequest).user?.userId;
     const { title, description, createdBy, isPublic, firstPostContent } = req.body;
     
-    if (!title?.trim() || !description?.trim() || !createdBy) {
+    if (!authUserId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    if (createdBy && createdBy !== authUserId) {
+      return res.status(403).json({ error: 'Unauthorized user for topic creation' });
+    }
+    if (!title?.trim() || !description?.trim()) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    // Start transaction
-    db.prepare('BEGIN').run();
-
     try {
-      // Insert the topic
-      const topicResult = db.prepare(`
-        INSERT INTO topics (title, description, createdBy, isPublic, createdAt, updatedAt)
-        VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-      `).run(title, description, createdBy, isPublic ? 1 : 0);
+      const newTopic = db.transaction(() => {
+        // Insert the topic
+        const topicResult = db.prepare(`
+          INSERT INTO topics (title, description, createdBy, isPublic, createdAt, updatedAt)
+          VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        `).run(title, description, authUserId, isPublic ? 1 : 0);
 
-      const topicId = Number(topicResult.lastInsertRowid);
+        const topicId = Number(topicResult.lastInsertRowid);
 
-      // Associate the topic with the user
-      db.prepare(`
-        INSERT INTO userTopics (userId, topicId, createdAt)
-        VALUES (?, ?, CURRENT_TIMESTAMP)
-      `).run(createdBy, topicId);
+        // Associate the topic with the user
+        db.prepare(`
+          INSERT INTO userTopics (userId, topicId, createdAt)
+          VALUES (?, ?, CURRENT_TIMESTAMP)
+        `).run(authUserId, topicId);
 
-      // Get user info
-      const user = db.prepare(`
-        SELECT username, avatarUrl FROM users WHERE userId = ?
-      `).get(createdBy) as { username: string; avatarUrl: string | null } | undefined;
+        // Get user info
+        const user = db.prepare(`
+          SELECT username, avatarUrl FROM users WHERE userId = ?
+        `).get(authUserId) as { username: string; avatarUrl: string | null } | undefined;
 
-      if (!user) {
-        throw new Error('User not found');
-      }
+        if (!user) {
+          throw new Error('User not found');
+        }
 
-      // Insert the first post if provided
-      let posts: Post[] = [];
-      if (firstPostContent?.trim()) {
-        const postResult = db.prepare(`
-          INSERT INTO posts (topicId, content, createdBy, createdAt, updatedAt)
-          VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-        `).run(topicId, firstPostContent, createdBy);
+        // Insert the first post if provided
+        const posts: Post[] = [];
+        if (firstPostContent?.trim()) {
+          const postResult = db.prepare(`
+            INSERT INTO posts (topicId, content, createdBy, createdAt, updatedAt)
+            VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+          `).run(topicId, firstPostContent, authUserId);
 
-        const postId = Number(postResult.lastInsertRowid);
-        
-        posts.push({
-          postId,
-          topicId,
-          posterId: createdBy,
-          content: firstPostContent,
+          const postId = Number(postResult.lastInsertRowid);
+
+          posts.push({
+            postId,
+            topicId,
+            posterId: authUserId,
+            content: firstPostContent,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            authorUsername: user.username,
+            authorAvatarUrl: user.avatarUrl,
+            imageUrl: null
+          });
+        }
+
+        return {
+          id: topicId,
+          title,
+          description,
+          createdBy: authUserId,
+          isPublic,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
-          authorUsername: user.username,
-          authorAvatarUrl: user.avatarUrl,
-          imageUrl: null
-        });
-      }
-
-      // Commit transaction
-      db.prepare('COMMIT').run();
-
-      // Create a formatted response
-      const newTopic = {
-        id: topicId,
-        title,
-        description,
-        createdBy,
-        isPublic,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        creatorUsername: user.username,
-        posts
-      };
+          creatorUsername: user.username,
+          posts
+        };
+      })();
 
       res.status(201).json(newTopic);
     } catch (error) {
-      // Rollback on error
-      db.prepare('ROLLBACK').run();
       handleServerError(res, error, 'Failed to create topic');
     }
   } catch (error) {
@@ -412,12 +421,16 @@ router.post('/:topicId/posts', uploadSingleImage, async (req: Request, res: Resp
     
     // Insert the post
     let postId = 0;
+    const postContent = typeof content === 'string' ? content.trim() : '';
     const imageUrl = req.file ? `/uploads/${authUserId}/${req.file.filename}` : null;
+    if (!postContent && !imageUrl) {
+      return res.status(400).json({ error: 'Post content or image is required' });
+    }
     try {
       const result = db.prepare(`
         INSERT INTO posts (topicId, content, createdBy, createdAt, updatedAt, imageUrl)
         VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?)
-      `).run(topicId, content, authUserId, imageUrl);
+      `).run(topicId, postContent, authUserId, imageUrl);
       
       postId = Number(result.lastInsertRowid);
     } catch (err) {
@@ -435,7 +448,7 @@ router.post('/:topicId/posts', uploadSingleImage, async (req: Request, res: Resp
       postId,
       topicId: parseInt(topicId),
       posterId: authUserId,
-      content: content || '',
+      content: postContent,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       authorUsername: user?.username ?? '',
@@ -454,32 +467,35 @@ router.post('/posts/:postId/image', upload.single('image'), (req: Request, res: 
   try {
     const { postId } = req.params;
     const file = req.file;
-    const userId = req.query.userId as string;
-    console.log('File:', file);
-    console.log('User ID:', userId);
+    const authUserId = (req as AuthRequest).user?.userId;
+    const queryUserId = req.query.userId as string | undefined;
 
     if (!file) {
       return res.status(400).json({ error: 'No file uploaded' });
     }
 
-    if (!userId) {
-      if (file && file.path) {
+    if (!authUserId || (queryUserId && queryUserId !== authUserId)) {
+      if (file.path && fs.existsSync(file.path)) {
         fs.unlinkSync(file.path);
       }
-      return res.status(400).json({ error: 'User ID is required' });
+      return res.status(403).json({ error: 'Unauthorized' });
     }
 
+    const safeUserId = path.basename(authUserId);
+
     // Update the post with image URL
-    const imageUrl = `/uploads/${userId}/${file.filename}`;
+    const imageUrl = `/uploads/${safeUserId}/${file.filename}`;
     
     // First check if post exists and user has permission
     const post = db.prepare(`
       SELECT * FROM posts WHERE id = ? AND createdBy = ?
-    `).get(postId, userId);
+    `).get(postId, authUserId);
 
     if (!post) {
       // If post not found, delete the uploaded file
-      fs.unlinkSync(file.path);
+      if (file.path && fs.existsSync(file.path)) {
+        fs.unlinkSync(file.path);
+      }
       return res.status(404).json({ error: 'Post not found or unauthorized' });
     }
 
@@ -488,11 +504,13 @@ router.post('/posts/:postId/image', upload.single('image'), (req: Request, res: 
       UPDATE posts 
       SET imageUrl = ?, updatedAt = CURRENT_TIMESTAMP
       WHERE id = ? AND createdBy = ?
-    `).run(imageUrl, postId, userId);
+    `).run(imageUrl, postId, authUserId);
 
     // Get the updated post with author info
     const updatedPost = db.prepare(`
-      SELECT p.*, u.username as authorUsername, u.avatarUrl as authorAvatarUrl
+      SELECT p.id as postId, p.topicId, p.content, p.createdBy as posterId,
+             p.createdAt, p.updatedAt, p.imageUrl,
+             u.username as authorUsername, u.avatarUrl as authorAvatarUrl
       FROM posts p
       JOIN users u ON p.createdBy = u.userId
       WHERE p.id = ?
@@ -511,11 +529,14 @@ router.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 // Follow a topic
 router.post('/follows', (req: Request, res: Response) => {
   try {
-    const { topicId } = req.body;
-    const { userId } = req.body;
+    const authUserId = (req as AuthRequest).user?.userId;
+    const { topicId, userId } = req.body;
 
-    if (!userId) {
-      return res.status(400).json({ error: 'User ID is required' });
+    if (!authUserId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    if (userId && userId !== authUserId) {
+      return res.status(403).json({ error: 'Unauthorized' });
     }
 
     // Check if topic exists
@@ -527,7 +548,7 @@ router.post('/follows', (req: Request, res: Response) => {
     // Check if already following
     const existingFollow = db.prepare(
       'SELECT * FROM follows WHERE followerId = ? AND topicId = ?'
-    ).get(userId, topicId);
+    ).get(authUserId, topicId);
 
     if (existingFollow) {
       return res.status(200).json({ message: 'Already following this topic' });
@@ -537,7 +558,7 @@ router.post('/follows', (req: Request, res: Response) => {
     db.prepare(
       `INSERT INTO follows (followerId, followingId, topicId, createdAt)
       VALUES (?, NULL, ?, CURRENT_TIMESTAMP)`
-    ).run(userId, topicId);
+    ).run(authUserId, topicId);
 
     res.status(201).json({ message: 'Successfully followed topic' });
   } catch (error) {
@@ -548,11 +569,14 @@ router.post('/follows', (req: Request, res: Response) => {
 // Unfollow a topic
 router.delete('/follows', (req: Request, res: Response) => {
   try {
-    const { topicId } = req.body;
-    const { userId } = req.body;
+    const authUserId = (req as AuthRequest).user?.userId;
+    const { topicId, userId } = req.body;
 
-    if (!userId) {
-      return res.status(400).json({ error: 'User ID is required' });
+    if (!authUserId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    if (userId && userId !== authUserId) {
+      return res.status(403).json({ error: 'Unauthorized' });
     }
 
     // Check if topic exists
@@ -564,7 +588,7 @@ router.delete('/follows', (req: Request, res: Response) => {
     // Remove follow relationship
     const result = db.prepare(
       'DELETE FROM follows WHERE followerId = ? AND topicId = ?'
-    ).run(userId, topicId);
+    ).run(authUserId, topicId);
 
     if (result.changes === 0) {
       return res.status(404).json({ error: 'Not following this topic' });
@@ -580,6 +604,10 @@ router.delete('/follows', (req: Request, res: Response) => {
 router.get('/follows/:userId', (req: Request, res: Response) => {
   try {
     const { userId } = req.params;
+    const authUserId = (req as AuthRequest).user?.userId;
+    if (!authUserId || authUserId !== userId) {
+      return res.status(403).json({ error: 'Unauthorized to view follows for this user' });
+    }
 
     // Get all follows for this user
     const follows = db.prepare(
