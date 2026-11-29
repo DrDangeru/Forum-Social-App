@@ -64,16 +64,25 @@ uploads/
 *.db
 *.db-shm
 *.db-wal
+*.db-journal
 *.sqlite
 *.sqlite3
 *.sqlite-shm
 *.sqlite-wal
+*.sqlite-journal
 /server/forum.db
 /server/db-cli.js
 /server/db-cli.bat
 
-# ENV Variables
+# TypeScript build info
+*.tsbuildinfo
+
+# ENV Variables & Secrets
 .env
+.env.*
+*.env
 .env.local
 .env.example
 .env.test
+*.pem
+*.key
