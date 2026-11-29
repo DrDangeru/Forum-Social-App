@@ -14,6 +14,7 @@
     "build": "tsc -b && vite build",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:watch": "node --import tsx --test --watch tests/*.test.ts",
+    "lint": "eslint .",
     "preview": "vite preview",
     "db": "node server/db-cli.js"
   },
@@ -38,7 +39,7 @@
     "express-session": "^1.19.0",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.55.0",
-    "multer": "^2.4.0",
+    "multer": "^2.5.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-dropzone": "^20.1.3",
