@@ -7,10 +7,56 @@ const router = Router();
 // Store active SSE connections
 const clients = new Map<string, Response[]>();
 
-// Helper to send SSE message
-const sendSSE = (res: Response, event: string, data: any) => {
-  res.write(`event: ${event}\n`);
-  res.write(`data: ${JSON.stringify(data)}\n\n`);
+// Prepared statement for top regional topics, shared across connections
+const regionalTopicsStatement = db.prepare(`
+  SELECT
+    t.id,
+    t.title,
+    t.description,
+    t.region,
+    t.createdBy,
+    t.createdAt,
+    u.username as creatorUsername,
+    u.avatarUrl as creatorAvatarUrl,
+    COUNT(p.id) as postCount,
+    MAX(p.createdAt) as lastActivity
+  FROM topics t
+  JOIN users u ON t.createdBy = u.userId
+  LEFT JOIN posts p ON p.topicId = t.id
+  WHERE t.region = ?
+  GROUP BY t.id
+  ORDER BY lastActivity DESC, postCount DESC, t.createdAt DESC
+  LIMIT 5
+`);
+
+// Share the regional topic result per region for 15 seconds
+const regionalTopicCache = new Map<string, { expiresAt: number;
+  topics: ReturnType<typeof regionalTopicsStatement.all> }>();
+
+function getRegionalTopics(region: string) {
+  const now = Date.now();
+  const cached = regionalTopicCache.get(region);
+  if (cached && cached.expiresAt > now) return cached.topics;
+  const topics = regionalTopicsStatement.all(region);
+  regionalTopicCache.delete(region);
+  regionalTopicCache.set(region, { expiresAt: now + 15000, topics });
+  if (regionalTopicCache.size > 128) {
+    const oldest = regionalTopicCache.keys().next().value;
+    if (oldest !== undefined) regionalTopicCache.delete(oldest);
+  }
+  return topics;
+}
+
+// Helper to send SSE message; returns false when the connection is gone
+const sendSSE = (res: Response, event: string, data: any): boolean => {
+  try {
+    if (res.writableEnded || res.destroyed) return false;
+    res.write(`event: ${event}\n`);
+    res.write(`data: ${JSON.stringify(data)}\n\n`);
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 // SSE endpoint for regional top topics
@@ -53,51 +99,53 @@ router.get('/regional-topics', (req: AuthRequest, res: Response) => {
 
     if (!region) {
       // Still show mock topics even without region set
-      sendSSE(res, 'regional-topics', {
+      if (!sendSSE(res, 'regional-topics', {
         topics: mockRegionalTopics,
         region: 'Global',
         message: 'Set your region for local news'
-      });
+      })) {
+        cleanup();
+      }
       return;
     }
 
-    // Get top 5 topics for the region with activity
-    const dbTopics = db.prepare(`
-      SELECT 
-        t.id,
-        t.title,
-        t.description,
-        t.region,
-        t.createdBy,
-        t.createdAt,
-        u.username as creatorUsername,
-        u.avatarUrl as creatorAvatarUrl,
-        COUNT(p.id) as postCount,
-        MAX(p.createdAt) as lastActivity
-      FROM topics t
-      JOIN users u ON t.createdBy = u.userId
-      LEFT JOIN posts p ON p.topicId = t.id
-      WHERE t.region = ?
-      GROUP BY t.id
-      ORDER BY lastActivity DESC, postCount DESC, t.createdAt DESC
-      LIMIT 5
-    `).all(region) as any[];
+    // Combine real topics with mock topics (mock first, then real);
+    // skip the regional query entirely when mocks already fill the response
+    const combinedTopics = mockRegionalTopics.length >= 5
+      ? mockRegionalTopics.slice(0, 5)
+      : [...mockRegionalTopics, ...getRegionalTopics(region)].slice(0, 5);
 
-    // Combine real topics with mock topics (mock first, then real)
-    const combinedTopics = [...mockRegionalTopics, ...dbTopics].slice(0, 5);
-
-    sendSSE(res, 'regional-topics', {
+    if (!sendSSE(res, 'regional-topics', {
       topics: combinedTopics,
       region,
       timestamp: new Date().toISOString()
-    });
+    })) {
+      cleanup();
+    }
+  };
+
+  let intervalId: ReturnType<typeof setInterval> | undefined;
+  let cleanedUp = false;
+  const cleanup = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    if (intervalId !== undefined) {
+      clearInterval(intervalId);
+    }
+    const userClients = clients.get(`regional-${userId}`);
+    if (userClients) {
+      const index = userClients.indexOf(res);
+      if (index > -1) userClients.splice(index, 1);
+      if (userClients.length === 0) clients.delete(`regional-${userId}`);
+    }
   };
 
   // Send initial data
   sendRegionalTopics();
+  if (cleanedUp) return;
 
   // Send updates every 30 seconds
-  const intervalId = setInterval(sendRegionalTopics, 30000);
+  intervalId = setInterval(sendRegionalTopics, 30000);
 
   // Store connection
   if (!clients.has(`regional-${userId}`)) {
@@ -106,15 +154,8 @@ router.get('/regional-topics', (req: AuthRequest, res: Response) => {
   clients.get(`regional-${userId}`)?.push(res);
 
   // Cleanup on close
-  req.on('close', () => {
-    clearInterval(intervalId);
-    const userClients = clients.get(`regional-${userId}`);
-    if (userClients) {
-      const index = userClients.indexOf(res);
-      if (index > -1) userClients.splice(index, 1);
-      if (userClients.length === 0) clients.delete(`regional-${userId}`);
-    }
-  });
+  req.on('close', cleanup);
+  res.on('close', cleanup);
 });
 
 // SSE endpoint for followed topics updates
@@ -145,27 +186,46 @@ router.get('/followed-topics', (req: AuthRequest, res: Response) => {
         u.avatarUrl as creatorAvatarUrl,
         COUNT(p.id) as postCount,
         MAX(p.createdAt) as lastActivity,
-        (SELECT COUNT(*) FROM posts WHERE topicId = t.id AND createdAt > datetime('now', '-1 day')) as newPosts
+        COUNT(CASE WHEN p.createdAt > datetime('now', '-1 day') THEN 1 END) as newPosts
       FROM topics t
       JOIN users u ON t.createdBy = u.userId
-      JOIN follows f ON f.topicId = t.id AND f.followerId = ?
       LEFT JOIN posts p ON p.topicId = t.id
+      WHERE t.id IN (SELECT topicId FROM follows WHERE followerId = ? AND topicId IS NOT NULL)
       GROUP BY t.id
       ORDER BY newPosts DESC, lastActivity DESC
       LIMIT 5
     `).all(userId);
 
-    sendSSE(res, 'followed-topics', {
+    if (!sendSSE(res, 'followed-topics', {
       topics,
       timestamp: new Date().toISOString()
-    });
+    })) {
+      cleanup();
+    }
+  };
+
+  let intervalId: ReturnType<typeof setInterval> | undefined;
+  let cleanedUp = false;
+  const cleanup = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    if (intervalId !== undefined) {
+      clearInterval(intervalId);
+    }
+    const userClients = clients.get(`followed-${userId}`);
+    if (userClients) {
+      const index = userClients.indexOf(res);
+      if (index > -1) userClients.splice(index, 1);
+      if (userClients.length === 0) clients.delete(`followed-${userId}`);
+    }
   };
 
   // Send initial data
   sendFollowedTopics();
+  if (cleanedUp) return;
 
   // Send updates every 30 seconds
-  const intervalId = setInterval(sendFollowedTopics, 30000);
+  intervalId = setInterval(sendFollowedTopics, 30000);
 
   // Store connection
   if (!clients.has(`followed-${userId}`)) {
@@ -174,15 +234,8 @@ router.get('/followed-topics', (req: AuthRequest, res: Response) => {
   clients.get(`followed-${userId}`)?.push(res);
 
   // Cleanup on close
-  req.on('close', () => {
-    clearInterval(intervalId);
-    const userClients = clients.get(`followed-${userId}`);
-    if (userClients) {
-      const index = userClients.indexOf(res);
-      if (index > -1) userClients.splice(index, 1);
-      if (userClients.length === 0) clients.delete(`followed-${userId}`);
-    }
-  });
+  req.on('close', cleanup);
+  res.on('close', cleanup);
 });
 
 export default router;
