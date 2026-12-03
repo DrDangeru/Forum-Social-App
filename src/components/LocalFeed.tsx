@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router';
 import { MapPin, Star, MessageSquare, TrendingUp } from 'lucide-react';
+import AdBanner from './ui/AdBanner';
 import type {
   RegionalTopicItem,
   FollowedTopicItem,
@@ -89,33 +90,40 @@ const LocalFeed: React.FC<LocalFeedProps> = ({
           ) : (
             <ul className="local-feed__list">
               {regionalTopics.map((topic, index) => (
-                <li key={topic.id} className="local-feed__entry">
-                  <Link 
-                    to={`/topics/${topic.id}`}
-                    className="local-feed__entry-link"
-                  >
-                    <span className="local-feed__rank-regional">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <div className="local-feed__entry-info">
-                      <p className="local-feed__entry-title">
-                        {topic.title}
-                      </p>
-                      <div className="local-feed__entry-meta">
-                        <div className="local-feed__meta-item">
-                          <MessageSquare size={12} />
-                          {topic.postCount}
-                        </div>
-                        {topic.postCount > 5 && (
-                          <div className="local-feed__hot-badge">
-                            <TrendingUp size={8} className="local-feed__hot-icon" />
-                            <span className="local-feed__hot-label">Hot</span>
+                <React.Fragment key={topic.id}>
+                  <li className="local-feed__entry">
+                    <Link
+                      to={`/topics/${topic.id}`}
+                      className="local-feed__entry-link"
+                    >
+                      <span className="local-feed__rank-regional">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <div className="local-feed__entry-info">
+                        <p className="local-feed__entry-title">
+                          {topic.title}
+                        </p>
+                        <div className="local-feed__entry-meta">
+                          <div className="local-feed__meta-item">
+                            <MessageSquare size={12} />
+                            {topic.postCount}
                           </div>
-                        )}
+                          {topic.postCount > 5 && (
+                            <div className="local-feed__hot-badge">
+                              <TrendingUp size={8} className="local-feed__hot-icon" />
+                              <span className="local-feed__hot-label">Hot</span>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </Link>
-                </li>
+                    </Link>
+                  </li>
+                  {(index + 1) % 3 === 0 && (
+                    <li className="local-feed__ad-entry">
+                      <AdBanner placement="feed" />
+                    </li>
+                  )}
+                </React.Fragment>
               ))}
             </ul>
           )}

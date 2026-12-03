@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from './ui/button';
 import { useAuth } from '../hooks/useAuth';
@@ -197,9 +197,9 @@ export default function Topics() {
           </div>
         ) : (
           <div className="topics__topic-list">
-            {userTopics.map((topic) => (
-              <div 
-                key={topic.id} 
+            {userTopics.map((topic, index) => (
+              <Fragment key={topic.id}>
+              <div
                 className="topics__topic-card neo-brutal-card"
                 onClick={() => navigate(`/topics/${topic.id}`)}
               >
@@ -256,8 +256,10 @@ export default function Topics() {
                   </div>
                 </div>
               </div>
+              {(index + 1) % 4 === 0 && <AdBanner placement="feed" />}
+              </Fragment>
             ))}
-            
+
             {userTopics.length === 0 && !topicsError && (
               <div className="topics__empty neo-brutal-card">
                 <div className="topics__empty-icon-box">

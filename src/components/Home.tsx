@@ -236,28 +236,30 @@ const Home: React.FC = () => {
                 </div>
               ) : (
                 <div className="home__topic-list">
-                  {regionalTopics.map((topic) => (
-                    <Link
-                      key={topic.id}
-                      to={`/topics/${topic.id}`}
-                      className="home__regional-link"
-                    >
-                      <div className="home__topic-row">
-                        <div className="home__topic-text">
-                          <div className="home__regional-meta">
-                            <span className="home__regional-badge">Trending</span>
-                            {topic.creatorUsername && (
-                              <span className="home__regional-author">by @{topic.creatorUsername}</span>
-                            )}
+                  {regionalTopics.map((topic, index) => (
+                    <React.Fragment key={topic.id}>
+                      <Link
+                        to={`/topics/${topic.id}`}
+                        className="home__regional-link"
+                      >
+                        <div className="home__topic-row">
+                          <div className="home__topic-text">
+                            <div className="home__regional-meta">
+                              <span className="home__regional-badge">Trending</span>
+                              {topic.creatorUsername && (
+                                <span className="home__regional-author">by @{topic.creatorUsername}</span>
+                              )}
+                            </div>
+                            <h3 className="home__regional-title">{topic.title}</h3>
+                            <p className="home__regional-description">{topic.description}</p>
                           </div>
-                          <h3 className="home__regional-title">{topic.title}</h3>
-                          <p className="home__regional-description">{topic.description}</p>
+                          <div className="home__regional-icon-box">
+                            <MessageSquare size={20} className="home__icon" />
+                          </div>
                         </div>
-                        <div className="home__regional-icon-box">
-                          <MessageSquare size={20} className="home__icon" />
-                        </div>
-                      </div>
-                    </Link>
+                      </Link>
+                      {(index + 1) % 4 === 0 && <AdBanner placement="feed" />}
+                    </React.Fragment>
                   ))}
                 </div>
               )}

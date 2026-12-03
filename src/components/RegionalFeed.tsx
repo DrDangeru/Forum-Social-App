@@ -5,6 +5,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
 import { Avatar, AvatarImage, AvatarFallback } from './ui/avatar';
+import AdBanner from './ui/AdBanner';
 import { MapPin, Plus, MessageSquare, Settings, Globe, ShieldAlert, Zap } from 'lucide-react';
 import { api, apiErrorMessage } from '../lib/api';
 import type { RegionalTopic } from '../types/clientTypes';
@@ -247,8 +248,9 @@ const RegionalFeed: React.FC = () => {
             <h2 className="regional-feed__feed-title">Latest Intel</h2>
             <div className="section-rule" />
           </div>
-          {topics.map((topic) => (
-            <div key={topic.id} className="regional-feed__topic-card neo-brutal-card">
+          {topics.map((topic, index) => (
+            <React.Fragment key={topic.id}>
+            <div className="regional-feed__topic-card neo-brutal-card">
               <Link to={`/topics/${topic.id}`} className="regional-feed__topic-link">
                 <div className="regional-feed__topic-layout">
                   <div className="regional-feed__topic-side">
@@ -300,6 +302,8 @@ const RegionalFeed: React.FC = () => {
                 </div>
               </Link>
             </div>
+            {(index + 1) % 4 === 0 && <AdBanner placement="feed" />}
+            </React.Fragment>
           ))}
         </div>
       )}
