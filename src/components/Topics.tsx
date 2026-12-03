@@ -1,11 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from './ui/button';
-import type { Topic } from '../types/clientTypes';
 import { useAuth } from '../hooks/useAuth';
+import { useTopicPage } from '../hooks/useTopicPage';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea.tsx';
+import AdBanner from './ui/AdBanner';
 import { api } from '../lib/api';
 import { 
   Plus, 
@@ -22,8 +23,15 @@ import {
 
 import './Topics.css';
 export default function Topics() {
-  const [userTopics, setUserTopics] = useState<Topic[]>([]);
   const { user } = useAuth();
+  const {
+    topics: userTopics,
+    loading: topicsLoading,
+    error: topicsError,
+    nextCursor,
+    loadMore,
+    refresh: refreshTopics
+  } = useTopicPage(user ? `/api/topics/user/${user.userId}` : undefined);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [firstPostContent, setFirstPostContent] = useState('');
@@ -31,28 +39,6 @@ export default function Topics() {
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-
-  const fetchTopics = useCallback(async () => {
-    if (!user) return;
-    
-    try {
-      setLoading(true);
-      const topics = await api.get(`/api/topics/user/${user.userId}`);
-      const processedTopics = topics.map((topic: any) => ({
-        ...topic,
-        posts: topic.posts || []
-      }));
-      setUserTopics(processedTopics);
-    } catch (error) {
-      console.error('Failed to fetch topics:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    fetchTopics();
-  }, [fetchTopics]);
 
   const handleCreateTopic = async () => {
     try {
@@ -68,7 +54,7 @@ export default function Topics() {
 
       setLoading(true);
       
-      const createdTopic = await api.post('/api/topics', {
+      await api.post('/api/topics', {
         title,
         description,
         createdBy: user.userId,
@@ -76,12 +62,7 @@ export default function Topics() {
         firstPostContent: firstPostContent.trim() || null
       });
       
-      const newTopic = {
-        ...createdTopic,
-        posts: createdTopic.posts || []
-      };
-      
-      setUserTopics(prev => [newTopic, ...prev]);
+      refreshTopics();
       resetForm();
       setShowForm(false);
     } catch (error) {
@@ -117,6 +98,8 @@ export default function Topics() {
           {showForm ? 'Abort Mission' : 'Initiate Topic'}
         </Button>
       </div>
+
+      <AdBanner placement="banner" className="topics__ad-banner" />
 
       {showForm && (
         <div className="topics__form-card neo-brutal-card">
@@ -206,7 +189,7 @@ export default function Topics() {
           </div>
         </div>
 
-        {loading && userTopics.length === 0 ? (
+        {topicsLoading && userTopics.length === 0 ? (
           <div className="topics__skeleton-list">
             {[1, 2, 3].map(i => (
               <div key={i} className="topics__skeleton neo-brutal-card" />
@@ -260,7 +243,7 @@ export default function Topics() {
                     <div className="topics__topic-stats">
                       <div className="topics__inline-group">
                         <MessageSquare size={20} strokeWidth={2.5} />
-                        <span className="topics__stat-count">{topic.posts?.length || 0} INTEL_LOGS</span>
+                        <span className="topics__stat-count">{topic.postCount ?? 0} INTEL_LOGS</span>
                       </div>
                       <div className="topics__inline-group">
                         <Users size={20} strokeWidth={2.5} />
@@ -275,7 +258,7 @@ export default function Topics() {
               </div>
             ))}
             
-            {userTopics.length === 0 && (
+            {userTopics.length === 0 && !topicsError && (
               <div className="topics__empty neo-brutal-card">
                 <div className="topics__empty-icon-box">
                   <Terminal size={48} className="topics__empty-icon" />
@@ -289,6 +272,27 @@ export default function Topics() {
                 </Button>
               </div>
             )}
+          </div>
+        )}
+
+        {topicsError && (
+          <div className="topics__list-error">
+            <p className="topics__list-error-text">{topicsError}</p>
+            <Button variant="outline" size="sm" onClick={refreshTopics} disabled={topicsLoading}>
+              Retry
+            </Button>
+          </div>
+        )}
+
+        {nextCursor && (
+          <div className="topics__load-more">
+            <Button
+              variant="outline"
+              onClick={loadMore}
+              disabled={topicsLoading}
+            >
+              {topicsLoading ? 'Loading...' : 'Load more topics'}
+            </Button>
           </div>
         )}
       </div>

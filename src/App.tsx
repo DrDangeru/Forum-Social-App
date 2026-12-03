@@ -26,6 +26,7 @@ import SettingsPage from './components/SettingsPage';
 import AdminDashboard from './components/AdminDashboard';
 import RegionalFeed from './components/RegionalFeed';
 import Alerts from './components/Alerts';
+import AdBanner from './components/ui/AdBanner';
 
 // Protected Route wrapper component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -156,6 +157,9 @@ function App() {
                 } />
               </Routes>
             </main>
+            <footer className="app-shell__footer">
+              <AdBanner placement="banner" />
+            </footer>
           </div>
         </ProfileProvider>
       </AuthProvider>

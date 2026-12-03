@@ -6,6 +6,7 @@ import { useTopics } from '../hooks/useTopics';
 import { api } from '../lib/api';
 import WelcomeModal from './WelcomeModal';
 import LocalFeed from './LocalFeed';
+import AdBanner from './ui/AdBanner';
 import { FileText, Layout, Users, User, MapPin, Star, MessageSquare } from 'lucide-react';
 import { Button } from './ui/button';
 import './Home.css';
@@ -14,8 +15,18 @@ import type { RegionalTopicItem, RegionalTopicsSseData } from '../types/clientTy
 const Home: React.FC = () => {
   const { user } = useAuth();
   const { profile, setCurrentProfile } = useProfile();
-  const { userTopics, userTopicsLoading, followedTopics, followedTopicsLoading } = useTopics();
+  const {
+    userTopics,
+    userTopicsLoading,
+    followedTopics,
+    followedTopicsLoading,
+    followedTopicsError,
+    followedTopicsNextCursor,
+    loadMoreFollowedTopics,
+    refreshFollowedTopics
+  } = useTopics();
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
+  const [showAllFollowedTopics, setShowAllFollowedTopics] = useState(false);
 
   const [regionalTopics, setRegionalTopics] = useState<RegionalTopicItem[]>([]);
   const [region, setRegion] = useState<string | null>(null);
@@ -104,6 +115,7 @@ const Home: React.FC = () => {
               />
             </div>
           </div>
+          <AdBanner placement="sidebar" />
         </div>
         
         {/* Main Content - Followed Topics & Regional News */}
@@ -125,14 +137,14 @@ const Home: React.FC = () => {
               <h2 className="home__feed-title">Followed Topics</h2>
             </div>
             <div className="home__feed-body">
-              {followedTopicsLoading ? (
+              {followedTopicsLoading && followedTopics.length === 0 ? (
                 <div className="home__skeleton-list">
                   <div className="home__skeleton-row" />
                   <div className="home__skeleton-row" />
                 </div>
               ) : followedTopics.length > 0 ? (
                 <div className="home__topic-list">
-                  {followedTopics.slice(0, 5).map((topic) => (
+                  {(showAllFollowedTopics ? followedTopics : followedTopics.slice(0, 5)).map((topic) => (
                     <Link 
                       key={topic.id} 
                       to={`/topics/${topic.id}`}
@@ -149,7 +161,7 @@ const Home: React.FC = () => {
                         <div className="home__topic-stats">
                           <div className="home__topic-count">
                             <MessageSquare size={12} />
-                            <span className="home__topic-count-value">{topic.posts?.length || 0}</span>
+                            <span className="home__topic-count-value">{topic.postCount ?? 0}</span>
                           </div>
                         </div>
                       </div>
@@ -166,13 +178,46 @@ const Home: React.FC = () => {
                 </div>
               )}
               
-              {followedTopics.length > 5 && (
-                <Link to="/followed" className="home__view-all">
-                  View all followed topics →
-                </Link>
+              {!showAllFollowedTopics && followedTopics.length > 5 && (
+                <Button
+                  variant="outline"
+                  onClick={() => setShowAllFollowedTopics(true)}
+                >
+                  Show more followed topics
+                </Button>
+              )}
+
+              {showAllFollowedTopics && followedTopicsNextCursor && (
+                <Button
+                  variant="outline"
+                  onClick={loadMoreFollowedTopics}
+                  disabled={followedTopicsLoading}
+                >
+                  {followedTopicsLoading ? 'Loading...' : 'Load more followed topics'}
+                </Button>
+              )}
+
+              {followedTopicsError && (
+                <div className="home__feed-error">
+                  <p className="home__feed-error-text">{followedTopicsError}</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => (
+                      showAllFollowedTopics && followedTopicsNextCursor
+                        ? loadMoreFollowedTopics()
+                        : refreshFollowedTopics()
+                    )}
+                    disabled={followedTopicsLoading}
+                  >
+                    Retry
+                  </Button>
+                </div>
               )}
             </div>
           </div>
+
+          <AdBanner placement="feed" />
 
           {/* Regional News Section */}
           <div className="home__feed-card neo-brutal-card">

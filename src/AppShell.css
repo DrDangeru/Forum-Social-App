@@ -8,6 +8,12 @@
     padding-top: 4rem;
   }
 
+  .app-shell__footer {
+    max-width: 80rem;
+    margin: 2rem auto 0;
+    padding: 0 1rem 1.5rem;
+  }
+
   .app-shell__loading {
     padding: 1rem;
   }

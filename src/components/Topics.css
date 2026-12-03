@@ -562,4 +562,26 @@
   .topics__empty-button:hover {
     background-color: var(--yellow-300);
   }
+
+  .topics__list-error {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .topics__list-error-text {
+    color: var(--red-500);
+    font-weight: 700;
+  }
+
+  .topics__load-more {
+    display: flex;
+    justify-content: center;
+    margin-top: 1.5rem;
+  }
+
+  .topics__ad-banner {
+    margin-bottom: 1.5rem;
+  }
 }
