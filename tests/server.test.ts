@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import path from 'node:path';
 import process from 'node:process';
 import test, { after, before } from 'node:test';
 import express from 'express';
@@ -76,6 +78,23 @@ async function request(path: string, opts: RequestOptions = {}) {
     method: opts.method ?? 'GET',
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+  });
+
+  const data = await res.json().catch(() => null);
+  return { status: res.status, data, headers: res.headers };
+}
+
+// POST multipart/form-data; fetch sets the boundary automatically
+async function requestFormData(endpoint: string, formData: FormData, token?: string) {
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers['Cookie'] = `token=${token}`;
+  }
+
+  const res = await fetch(`${baseUrl}${endpoint}`, {
+    method: 'POST',
+    headers,
+    body: formData
   });
 
   const data = await res.json().catch(() => null);
@@ -237,6 +256,7 @@ test('topics enforce private visibility for non-friends and batch posts', async 
   const author = await registerUser('topic_author');
   const friend = await registerUser('topic_friend');
   const stranger = await registerUser('topic_stranger');
+  const pendingUser = await registerUser('topic_pending');
 
   // Make author and friend accepted friends
   db.prepare(`
@@ -269,6 +289,103 @@ test('topics enforce private visibility for non-friends and batch posts', async 
   assert.equal(friendView.data.title, 'Classified Operation');
   assert.equal(friendView.data.posts.length, 1);
 
+  // A public topic by the same author stays visible to strangers
+  const publicTopic = await request('/api/topics', {
+    method: 'POST',
+    token: author.token,
+    body: {
+      title: 'Open Broadcast',
+      description: 'Public briefing',
+      createdBy: author.userId,
+      isPublic: true,
+      firstPostContent: 'Public log entry'
+    }
+  });
+  assert.equal(publicTopic.status, 201);
+  const publicTopicId = publicTopic.data.id as number;
+
+  // A pending friendship row must not grant access to private topics
+  db.prepare(`
+    INSERT INTO friendships (userId, friendId, status)
+    VALUES (?, ?, 'pending')
+  `).run(author.userId, pendingUser.userId);
+
+  // Private topic is hidden from strangers in user topic lists,
+  // but visible to the author and accepted friends
+  const hasTopic = (res: { data: { topics: { id: number }[] } }, id: number) =>
+    res.data.topics.some((topic) => topic.id === id);
+
+  const strangerList = await request(`/api/topics/user/${author.userId}`, {
+    token: stranger.token
+  });
+  assert.equal(strangerList.status, 200);
+  assert.equal(hasTopic(strangerList, topicId), false);
+  assert.equal(hasTopic(strangerList, publicTopicId), true);
+
+  const authorList = await request(`/api/topics/user/${author.userId}`, {
+    token: author.token
+  });
+  assert.equal(authorList.status, 200);
+  assert.equal(hasTopic(authorList, topicId), true);
+  assert.equal(hasTopic(authorList, publicTopicId), true);
+
+  const friendList = await request(`/api/topics/user/${author.userId}`, {
+    token: friend.token
+  });
+  assert.equal(friendList.status, 200);
+  assert.equal(hasTopic(friendList, topicId), true);
+
+  // Pending friendship grants neither list visibility nor post access
+  const pendingList = await request(`/api/topics/user/${author.userId}`, {
+    token: pendingUser.token
+  });
+  assert.equal(pendingList.status, 200);
+  assert.equal(hasTopic(pendingList, topicId), false);
+  assert.equal(hasTopic(pendingList, publicTopicId), true);
+
+  // Followed/friends topic feeds are restricted to the owner
+  for (const feed of ['followed', 'friends']) {
+    const denied = await request(`/api/topics/${feed}/${author.userId}`, {
+      token: stranger.token
+    });
+    assert.equal(denied.status, 403);
+    const own = await request(`/api/topics/${feed}/${author.userId}`, {
+      token: author.token
+    });
+    assert.equal(own.status, 200);
+  }
+
+  // Posting to a private topic requires topic visibility
+  const strangerPost = await request(`/api/topics/${topicId}/posts`, {
+    method: 'POST',
+    token: stranger.token,
+    body: { content: 'Intrusion attempt' }
+  });
+  assert.equal(strangerPost.status, 403);
+
+  const friendPost = await request(`/api/topics/${topicId}/posts`, {
+    method: 'POST',
+    token: friend.token,
+    body: { content: 'Friend log entry' }
+  });
+  assert.equal(friendPost.status, 201);
+
+  // Pending friendship still cannot post to the private topic
+  const pendingPost = await request(`/api/topics/${topicId}/posts`, {
+    method: 'POST',
+    token: pendingUser.token,
+    body: { content: 'Pending friend attempt' }
+  });
+  assert.equal(pendingPost.status, 403);
+
+  // Missing topic is 404 while an existing but invisible topic is 403
+  const missingTopicPost = await request('/api/topics/999999/posts', {
+    method: 'POST',
+    token: author.token,
+    body: { content: 'Nowhere' }
+  });
+  assert.equal(missingTopicPost.status, 404);
+
   // Empty post without content or image is rejected with 400
   const emptyPost = await request(`/api/topics/${topicId}/posts`, {
     method: 'POST',
@@ -297,6 +414,117 @@ test('topics enforce private visibility for non-friends and batch posts', async 
   assert.equal(regTopicView.data.title, 'US Sector News');
 });
 
+test('topic post image uploads validate magic bytes, enforce auth, and clean up rejected files', async () => {
+  const owner = await registerUser('upload_owner');
+  const stranger = await registerUser('upload_stranger');
+
+  const created = await request('/api/topics', {
+    method: 'POST',
+    token: owner.token,
+    body: {
+      title: 'Upload Test Topic',
+      description: 'Private upload testing',
+      createdBy: owner.userId,
+      isPublic: false,
+      firstPostContent: 'Initial post'
+    }
+  });
+  assert.equal(created.status, 201);
+  const topicId = created.data.id as number;
+  const postId = created.data.posts[0].postId as number;
+
+  const uploadsRoot = path.resolve(process.cwd(), 'server', 'uploads');
+  const listUserUploads = (userId: string): string[] => {
+    const dir = path.join(uploadsRoot, userId);
+    return fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+  };
+
+  // Valid PNG signature (8 bytes) plus IHDR length prefix
+  const validPng = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    0x00, 0x00, 0x00, 0x0d
+  ]);
+
+  try {
+    // Case 1: spoofed image/png MIME with non-image bytes is rejected and removed
+    const spoofed = new FormData();
+    spoofed.append('content', 'spoofed');
+    spoofed.append(
+      'image',
+      new Blob([Buffer.from('not-actually-a-png-file')], { type: 'image/png' }),
+      'fake.png'
+    );
+    const spoofRes = await requestFormData(
+      `/api/topics/${topicId}/posts`, spoofed, owner.token
+    );
+    assert.equal(spoofRes.status, 400);
+    assert.equal(spoofRes.data.error, 'Invalid image file content');
+    assert.equal(listUserUploads(owner.userId).length, 0);
+
+    // Case 2: valid PNG bytes are accepted and stored under the owner's dir
+    const validForm = new FormData();
+    validForm.append(
+      'image',
+      new Blob([validPng], { type: 'image/png' }),
+      'valid.png'
+    );
+    const validRes = await requestFormData(
+      `/api/topics/${topicId}/posts`, validForm, owner.token
+    );
+    assert.equal(validRes.status, 201);
+    assert.equal(typeof validRes.data.imageUrl, 'string');
+    assert.ok(validRes.data.imageUrl.startsWith(`/uploads/${owner.userId}/`));
+    assert.equal(listUserUploads(owner.userId).length, 1);
+
+    // Case 3: stranger cannot post to the private topic; file is unlinked
+    const strangerForm = new FormData();
+    strangerForm.append(
+      'image',
+      new Blob([validPng], { type: 'image/png' }),
+      'valid.png'
+    );
+    const strangerRes = await requestFormData(
+      `/api/topics/${topicId}/posts`, strangerForm, stranger.token
+    );
+    assert.equal(strangerRes.status, 403);
+    assert.equal(listUserUploads(stranger.userId).length, 0);
+
+    // Case 4: spoofed image/jpeg on post image endpoint is rejected
+    const spoofImage = new FormData();
+    spoofImage.append(
+      'image',
+      new Blob([Buffer.from('definitely not a jpeg file')], { type: 'image/jpeg' }),
+      'fake.jpg'
+    );
+    const spoofImgRes = await requestFormData(
+      `/api/topics/posts/${postId}/image`, spoofImage, owner.token
+    );
+    assert.equal(spoofImgRes.status, 400);
+    assert.equal(spoofImgRes.data.error, 'Invalid image file content');
+    assert.equal(listUserUploads(owner.userId).length, 1);
+
+    // Case 5: non-author valid PNG on another user's post is rejected as 404
+    const strangerImg = new FormData();
+    strangerImg.append(
+      'image',
+      new Blob([validPng], { type: 'image/png' }),
+      'valid.png'
+    );
+    const strangerImgRes = await requestFormData(
+      `/api/topics/posts/${postId}/image`, strangerImg, stranger.token
+    );
+    assert.equal(strangerImgRes.status, 404);
+    assert.equal(listUserUploads(stranger.userId).length, 0);
+  } finally {
+    for (const userId of [owner.userId, stranger.userId]) {
+      const dir = path.join(uploadsRoot, userId);
+      if (fs.existsSync(dir)) {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  }
+});
+
 test('invitation-only groups block non-members until invited', async () => {
   const owner = await registerUser('grp_owner');
   const outsider = await registerUser('grp_outsider');
@@ -313,6 +541,15 @@ test('invitation-only groups block non-members until invited', async () => {
   });
   assert.equal(createRes.status, 201);
   const groupId = createRes.data.id as number;
+
+  const ownerView = await request(`/api/groups/${groupId}`, { token: owner.token });
+  assert.equal(ownerView.status, 200);
+  assert.equal(ownerView.data.isMember, true);
+  assert.equal(ownerView.data.userRole, 'owner');
+  assert.equal('canView' in ownerView.data, false);
+
+  const missingMembers = await request('/api/groups/-1/members', { token: owner.token });
+  assert.equal(missingMembers.status, 404);
 
   // Outsider cannot view invitation-only group or its members
   const viewDenied = await request(`/api/groups/${groupId}`, { token: outsider.token });
@@ -341,6 +578,12 @@ test('invitation-only groups block non-members until invited', async () => {
   // Invited user can now view the group
   const viewInvited = await request(`/api/groups/${groupId}`, { token: outsider.token });
   assert.equal(viewInvited.status, 200);
+  assert.equal(viewInvited.data.isMember, false);
+  assert.equal('userRole' in viewInvited.data, false);
+  const invitedMembers = await request(`/api/groups/${groupId}/members`, {
+    token: outsider.token
+  });
+  assert.equal(invitedMembers.status, 200);
 });
 
 test('profile age validation, user search self-exclusion, and email privacy', async () => {
@@ -429,4 +672,140 @@ test('admin ads middleware enforces isAdmin and validates http/https URLs', asyn
     }
   });
   assert.equal(validAd.status, 201);
+});
+
+test('topic pagination preserves counts and stable timestamp ties', async () => {
+  const author = await registerUser('topic_cursor');
+
+  // Three public topics sharing the same createdAt; id DESC breaks the tie
+  const topicIds: number[] = [];
+  for (const title of ['Cursor Alpha', 'Cursor Bravo', 'Cursor Charlie']) {
+    const inserted = db.prepare(`
+      INSERT INTO topics (title, description, createdBy, isPublic, createdAt, updatedAt)
+      VALUES (?, ?, ?, 1, '2025-01-01 10:00:00', '2025-01-01 10:00:00')
+    `).run(title, 'Cursor description', author.userId);
+    topicIds.push(Number(inserted.lastInsertRowid));
+  }
+  const [alphaId, bravoId, charlieId] = topicIds;
+
+  // Three posts sharing the same createdAt on the newest topic
+  const postIds: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    const inserted = db.prepare(`
+      INSERT INTO posts (topicId, content, createdBy, createdAt, updatedAt)
+      VALUES (?, ?, ?, '2025-01-02 10:00:00', '2025-01-02 10:00:00')
+    `).run(charlieId, `Cursor post ${i}`, author.userId);
+    postIds.push(Number(inserted.lastInsertRowid));
+  }
+
+  const page1 = await request(`/api/topics/user/${author.userId}?limit=2`, {
+    token: author.token
+  });
+  assert.equal(page1.status, 200);
+  assert.deepEqual(
+    page1.data.topics.map((topic: { id: number }) => topic.id),
+    [charlieId, bravoId]
+  );
+  assert.equal(page1.data.topics[0].postCount, 3);
+  assert.equal(page1.data.topics[0].posts.length, 1);
+  assert.equal(page1.data.topics[0].posts[0].postId, postIds[0]);
+  assert.ok(page1.data.nextCursor);
+
+  const page2 = await request(
+    `/api/topics/user/${author.userId}?limit=2&cursor=${encodeURIComponent(page1.data.nextCursor)}`,
+    { token: author.token }
+  );
+  assert.equal(page2.status, 200);
+  assert.deepEqual(
+    page2.data.topics.map((topic: { id: number }) => topic.id),
+    [alphaId]
+  );
+  assert.equal(page2.data.nextCursor, null);
+
+  const detail = await request(`/api/topics/${charlieId}?limit=2`, {
+    token: author.token
+  });
+  assert.equal(detail.status, 200);
+  assert.equal(detail.data.postCount, 3);
+  assert.deepEqual(
+    detail.data.posts.map((post: { postId: number }) => post.postId),
+    [postIds[1], postIds[2]]
+  );
+  assert.ok(detail.data.nextPostsCursor);
+
+  const older = await request(
+    `/api/topics/${charlieId}?limit=2&before=${encodeURIComponent(detail.data.nextPostsCursor)}`,
+    { token: author.token }
+  );
+  assert.equal(older.status, 200);
+  assert.equal(older.data.postCount, 3);
+  assert.deepEqual(
+    older.data.posts.map((post: { postId: number }) => post.postId),
+    [postIds[0]]
+  );
+  assert.equal(older.data.nextPostsCursor, null);
+
+  const badCursor = await request(`/api/topics/user/${author.userId}?cursor=invalid`, {
+    token: author.token
+  });
+  assert.equal(badCursor.status, 400);
+
+  // Legacy rows with NULL createdAt sort after all timestamped rows
+  const nullTopic = db.prepare(`
+    INSERT INTO topics (title, description, createdBy, isPublic, createdAt, updatedAt)
+    VALUES (?, ?, ?, 1, NULL, NULL)
+  `).run('Cursor Null', 'Null timestamp topic', author.userId);
+  const nullTopicId = Number(nullTopic.lastInsertRowid);
+
+  const nullPost = db.prepare(`
+    INSERT INTO posts (topicId, content, createdBy, createdAt, updatedAt)
+    VALUES (?, ?, ?, NULL, NULL)
+  `).run(charlieId, 'Null timestamp post', author.userId);
+  const nullPostId = Number(nullPost.lastInsertRowid);
+
+  // Page-1 cursor points at bravo: alpha is next, then the NULL topic
+  const page3 = await request(
+    `/api/topics/user/${author.userId}?limit=1&cursor=${encodeURIComponent(page1.data.nextCursor)}`,
+    { token: author.token }
+  );
+  assert.equal(page3.status, 200);
+  assert.deepEqual(
+    page3.data.topics.map((topic: { id: number }) => topic.id),
+    [alphaId]
+  );
+  assert.ok(page3.data.nextCursor);
+
+  const page4 = await request(
+    `/api/topics/user/${author.userId}?limit=1&cursor=${encodeURIComponent(page3.data.nextCursor)}`,
+    { token: author.token }
+  );
+  assert.equal(page4.status, 200);
+  assert.deepEqual(
+    page4.data.topics.map((topic: { id: number }) => topic.id),
+    [nullTopicId]
+  );
+  assert.equal(page4.data.nextCursor, null);
+
+  // Posts cursor points at postIds[1]: the oldest post is next, then the NULL post
+  const older2 = await request(
+    `/api/topics/${charlieId}?limit=1&before=${encodeURIComponent(detail.data.nextPostsCursor)}`,
+    { token: author.token }
+  );
+  assert.equal(older2.status, 200);
+  assert.deepEqual(
+    older2.data.posts.map((post: { postId: number }) => post.postId),
+    [postIds[0]]
+  );
+  assert.ok(older2.data.nextPostsCursor);
+
+  const older3 = await request(
+    `/api/topics/${charlieId}?limit=1&before=${encodeURIComponent(older2.data.nextPostsCursor)}`,
+    { token: author.token }
+  );
+  assert.equal(older3.status, 200);
+  assert.deepEqual(
+    older3.data.posts.map((post: { postId: number }) => post.postId),
+    [nullPostId]
+  );
+  assert.equal(older3.data.nextPostsCursor, null);
 });
