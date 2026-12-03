@@ -56,6 +56,7 @@ export interface AdFormData {
 export interface AdBannerProps {
   placement?: AdPlacement;
   className?: string;
+  onClose?: () => void;
 }
 
 // Authentication credentials

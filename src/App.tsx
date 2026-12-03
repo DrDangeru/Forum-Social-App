@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router';
 import Navbar from './components/Navbar';
 import Register from './components/Register';
@@ -55,11 +55,20 @@ const FollowedWithAuth = () => {
 };
 
 function App() {
+  const [footerAdVisible, setFooterAdVisible] = useState(
+    () => sessionStorage.getItem('footerAdClosed') !== '1'
+  );
+
+  const closeFooterAd = () => {
+    sessionStorage.setItem('footerAdClosed', '1');
+    setFooterAdVisible(false);
+  };
+
   return (
     <Router>
       <AuthProvider>
         <ProfileProvider>
-          <div className="app-shell">
+          <div className={footerAdVisible ? 'app-shell' : 'app-shell app-shell--footer-closed'}>
             <Navbar />
             <main className="app-shell__main">
               <Routes>
@@ -157,9 +166,11 @@ function App() {
                 } />
               </Routes>
             </main>
-            <footer className="app-shell__footer">
-              <AdBanner placement="banner" />
-            </footer>
+            {footerAdVisible && (
+              <footer className="app-shell__footer">
+                <AdBanner placement="banner" onClose={closeFooterAd} />
+              </footer>
+            )}
           </div>
         </ProfileProvider>
       </AuthProvider>

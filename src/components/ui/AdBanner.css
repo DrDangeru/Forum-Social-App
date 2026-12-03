@@ -63,6 +63,39 @@
     text-transform: uppercase;
   }
 
+  .ad-banner__close {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 2px solid var(--black);
+    background-color: var(--yellow-400);
+    color: var(--black);
+    font-size: 1rem;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: var(--shadow-neo-sm);
+    transition: var(--transition-all);
+  }
+
+  .ad-banner__close:hover {
+    background-color: var(--black);
+    color: var(--yellow-400);
+    translate: 0 -0.125rem;
+  }
+
+  .ad-banner__close:active {
+    translate: 0 0;
+    box-shadow: none;
+  }
+
   .ad-banner--placeholder {
     cursor: default;
     background-color: #e5d2b3;

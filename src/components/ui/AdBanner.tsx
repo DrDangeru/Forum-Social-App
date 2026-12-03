@@ -13,9 +13,10 @@ const PLACEHOLDER_IMAGES: Record<AdPlacement, string> = {
 };
 
 const AdBanner: React.FC<AdBannerProps> = ({ placement = 'banner',
-  className = '' }) => {
+  className = '', onClose }) => {
   const [ad, setAd] = useState<Ad | null>(null);
   const [loading, setLoading] = useState(true);
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,9 +77,27 @@ const AdBanner: React.FC<AdBannerProps> = ({ placement = 'banner',
     }
   };
 
-  if (loading) {
+  if (loading || dismissed) {
     return null;
   }
+
+  const handleClose = (e: React.MouseEvent | React.KeyboardEvent) => {
+    e.stopPropagation();
+    setDismissed(true);
+    onClose?.();
+  };
+
+  const closeButton = (
+    <button
+      type="button"
+      className="ad-banner__close"
+      aria-label="Close ad"
+      onClick={handleClose}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      ×
+    </button>
+  );
 
   if (ad) {
     return (
@@ -104,6 +123,7 @@ const AdBanner: React.FC<AdBannerProps> = ({ placement = 'banner',
         <div className="ad-banner__tag">
           AD_NODE
         </div>
+        {closeButton}
       </div>
     );
   }
@@ -128,6 +148,7 @@ const AdBanner: React.FC<AdBannerProps> = ({ placement = 'banner',
       <div className="ad-banner__tag">
         AD_NODE
       </div>
+      {closeButton}
     </div>
   );
 };
