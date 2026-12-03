@@ -344,6 +344,29 @@ function initGroupsTables() {
 // Initialize groups tables
 initGroupsTables(); 
 
+db.exec(`
+  CREATE INDEX IF NOT EXISTS idx_friendRequests_pending_receiver_createdAt
+    ON friendRequests(receiverId, createdAt DESC) WHERE status = 'pending';
+  CREATE INDEX IF NOT EXISTS idx_groupInvitations_pending_invitee_createdAt
+    ON groupInvitations(inviteeId, createdAt DESC) WHERE status = 'pending';
+  CREATE INDEX IF NOT EXISTS idx_posts_topicId_createdAt ON posts(topicId, createdAt);
+  CREATE INDEX IF NOT EXISTS idx_posts_topicId_createdAt_id ON posts(topicId, createdAt DESC, id DESC);
+  CREATE INDEX IF NOT EXISTS idx_posts_createdBy_createdAt ON posts(createdBy, createdAt);
+  CREATE INDEX IF NOT EXISTS idx_follows_followerId_topicId
+    ON follows(followerId, topicId) WHERE topicId IS NOT NULL;
+  CREATE INDEX IF NOT EXISTS idx_follows_followingId_followerId
+    ON follows(followingId, followerId) WHERE followingId IS NOT NULL;
+  CREATE INDEX IF NOT EXISTS idx_friendships_friendId_status_userId
+    ON friendships(friendId, status, userId);
+  CREATE INDEX IF NOT EXISTS idx_topics_public_createdAt_id
+    ON topics(createdAt DESC, id DESC) WHERE isPublic = 1;
+  CREATE INDEX IF NOT EXISTS idx_topics_createdBy_createdAt_id
+    ON topics(createdBy, createdAt DESC, id DESC);
+  CREATE INDEX IF NOT EXISTS idx_users_region ON users(region);
+  CREATE INDEX IF NOT EXISTS idx_userFiles_userId_createdAt ON userFiles(userId, createdAt);
+  CREATE INDEX IF NOT EXISTS idx_galleryImages_userId_createdAt ON galleryImages(userId, createdAt);
+`);
+
 // Database helper functions
 const dbHelpers: DbHelpers = {
   // User related functions

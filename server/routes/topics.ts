@@ -64,83 +64,223 @@ const uploadSingleImage: express.RequestHandler = (req, res, next) => {
   return next();
 };
 
-// Helper function to get posts for a single topic
-const getPostsForTopic = (topicId: number): Post[] => {
-  return getPostsByTopicIds([topicId]).get(topicId) || [];
-};
-
-// Batched helper to fetch posts for multiple topics in a single query
-const getPostsByTopicIds = (topicIds: number[]): Map<number, Post[]> => {
-  const postsByTopic = new Map<number, Post[]>();
-  if (topicIds.length === 0) {
-    return postsByTopic;
-  }
-
+// Verify the uploaded file's magic bytes match an allowed image format
+function isValidImageFile(filePath: string): boolean {
+  let fd: number | undefined;
   try {
-    const placeholders = topicIds.map(() => '?').join(', ');
-    const rawPosts = db.prepare(`
-      SELECT p.id, p.topicId, p.content, p.createdBy, p.createdAt, p.updatedAt,
-             u.username as authorUsername, u.avatarUrl as authorAvatarUrl, p.imageUrl
-      FROM posts p
-      JOIN users u ON p.createdBy = u.userId
-      WHERE p.topicId IN (${placeholders})
-      ORDER BY p.createdAt ASC
-    `).all(...topicIds) as
-    { id: number; topicId: number; content: string; createdBy: string; createdAt: string;
-      updatedAt: string; authorUsername: string; authorAvatarUrl: string | null;
-      imageUrl: string | null }[];
-
-    for (const post of rawPosts) {
-      const mapped: Post = {
-        postId: post.id,
-        topicId: post.topicId,
-        posterId: post.createdBy,
-        content: post.content,
-        createdAt: post.createdAt,
-        updatedAt: post.updatedAt,
-        authorUsername: post.authorUsername,
-        authorAvatarUrl: post.authorAvatarUrl,
-        imageUrl: post.imageUrl || null
-      };
-      const existing = postsByTopic.get(post.topicId);
-      if (existing) {
-        existing.push(mapped);
-      } else {
-        postsByTopic.set(post.topicId, [mapped]);
+    fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.alloc(12);
+    if (fs.readSync(fd, buf, 0, 12, 0) < 12) {
+      return false;
+    }
+    const isJpeg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    const isPng = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47
+      && buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a;
+    const isGif = buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38;
+    const isWebp = buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46
+      && buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50;
+    return isJpeg || isPng || isGif || isWebp;
+  } catch {
+    return false;
+  } finally {
+    if (fd !== undefined) {
+      try {
+        fs.closeSync(fd);
+      } catch {
+        // Ignore close errors
       }
     }
-  } catch (err) {
-    console.log('Posts table may not exist yet:', err);
   }
-  return postsByTopic;
-};
+}
 
-// Get all topics
-router.get('/', (_req: Request, res: Response) => {
+// Static filters for the topic list routes (source constants only, never user input)
+const PUBLIC_TOPICS_FILTER = 't.isPublic = 1';
+const FOLLOWED_TOPICS_FILTER =
+  't.id IN (SELECT topicId FROM follows WHERE followerId = @userId AND topicId IS NOT NULL)';
+const USER_TOPICS_FILTER = `t.createdBy = @userId AND (
+  t.isPublic = 1
+  OR t.createdBy = @authUserId
+  OR EXISTS (
+    SELECT 1 FROM friendships f
+    WHERE f.status = 'accepted'
+      AND ((f.userId = @authUserId AND f.friendId = t.createdBy)
+        OR (f.friendId = @authUserId AND f.userId = t.createdBy))
+  )
+)`;
+const FRIEND_TOPICS_FILTER = `t.createdBy IN (
+  SELECT friendId FROM friendships
+  WHERE userId = @userId AND status = 'accepted'
+  UNION
+  SELECT userId FROM friendships
+  WHERE friendId = @userId AND status = 'accepted'
+)`;
+
+const LIST_DEFAULT_LIMIT = 20;
+const LIST_MAX_LIMIT = 50;
+const POSTS_DEFAULT_LIMIT = 50;
+const POSTS_MAX_LIMIT = 100;
+const MAX_CURSOR_LENGTH = 512;
+
+interface PageCursor {
+  createdAt: string | null;
+  id: number;
+}
+
+function encodeCursor(createdAt: string | null, id: number): string {
+  return Buffer.from(JSON.stringify([createdAt, id])).toString('base64url');
+}
+
+function decodeCursor(raw: unknown): PageCursor | undefined {
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > MAX_CURSOR_LENGTH
+      || !/^[A-Za-z0-9_-]+$/.test(raw)) {
+    return undefined;
+  }
+  let parsed: unknown;
   try {
-    const topics = db.prepare(`
-      SELECT DISTINCT t.id, t.title, t.description, t.createdAt, 
-             u.username as creatorUsername, COALESCE(ut.userId, t.createdBy) as createdBy,
-             t.isPublic, t.updatedAt
-      FROM topics t
-      LEFT JOIN userTopics ut ON t.id = ut.topicId
-      JOIN users u ON COALESCE(ut.userId, t.createdBy) = u.userId
-      WHERE t.isPublic = 1
-      ORDER BY t.createdAt DESC
-    `).all() as { id: number; title: string; createdAt: string; 
-      creatorUsername: string; createdBy: string; description: string | null; 
-      isPublic: number | null; updatedAt: string | null }[];
+    parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(parsed) || parsed.length !== 2) {
+    return undefined;
+  }
+  const [createdAt, id] = parsed;
+  if (createdAt !== null && typeof createdAt !== 'string') {
+    return undefined;
+  }
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+    return undefined;
+  }
+  return { createdAt, id };
+}
 
-    const postsByTopic = getPostsByTopicIds(topics.map(t => t.id));
-    const topicsWithPosts = topics.map((topic) => ({
+function parseLimit(raw: unknown, defaultLimit: number, maxLimit: number): number | undefined {
+  if (raw === undefined) {
+    return defaultLimit;
+  }
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) {
+    return undefined;
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < 1 || value > maxLimit) {
+    return undefined;
+  }
+  return value;
+}
+
+// Cursor predicate for rows ordered by (createdAt DESC, id DESC), split into a
+// UNION ALL so SQLite can seek both the timestamped range and the NULL tail;
+// rows with NULL createdAt sort last and are only reachable via a NULL cursor
+// or appended after a non-NULL cursor position.
+function pageSelect(base: string, alias: string, cursor: PageCursor | null) {
+  const innerOrder = `ORDER BY ${alias}.createdAt DESC, ${alias}.id DESC LIMIT @fetchLimit`;
+  const outerOrder = 'ORDER BY createdAt DESC, id DESC LIMIT @fetchLimit';
+  if (!cursor) return { query: `${base} ${innerOrder}`, params: {} };
+  if (cursor.createdAt === null) {
+    return {
+      query: `${base} AND ${alias}.createdAt IS NULL AND ${alias}.id < @cursorId ${innerOrder}`,
+      params: { cursorId: cursor.id }
+    };
+  }
+  return {
+    query:
+      `SELECT * FROM (${base} AND (${alias}.createdAt, ${alias}.id) < (@cursorAt, @cursorId) ${innerOrder}) ` +
+      `UNION ALL ` +
+      `SELECT * FROM (${base} AND ${alias}.createdAt IS NULL ${innerOrder}) ` +
+      outerOrder,
+    params: { cursorAt: cursor.createdAt, cursorId: cursor.id }
+  };
+}
+
+interface TopicPageRow {
+  id: number;
+  title: string;
+  description: string | null;
+  createdAt: string | null;
+  createdBy: string;
+  isPublic: number | null;
+  updatedAt: string | null;
+  creatorUsername: string;
+  creatorAvatarUrl: string | null;
+  postCount: number;
+  previewJson: string | null;
+}
+
+// Shared paginated topic list: { topics, nextCursor } with a one-post preview
+// and true postCount per topic.
+function sendTopicPage(
+  req: Request,
+  res: Response,
+  filter: string,
+  filterParams: Record<string, string> = {}
+): void {
+  const cursorRaw = req.query.cursor;
+  let cursor: PageCursor | null = null;
+  if (cursorRaw !== undefined) {
+    const decoded = decodeCursor(cursorRaw);
+    if (decoded === undefined) {
+      res.status(400).json({ error: 'Invalid cursor' });
+      return;
+    }
+    cursor = decoded;
+  }
+  const limit = parseLimit(req.query.limit, LIST_DEFAULT_LIMIT, LIST_MAX_LIMIT);
+  if (limit === undefined) {
+    res.status(400).json({ error: 'Invalid limit' });
+    return;
+  }
+
+  const page = pageSelect(`
+    SELECT t.id AS id, t.title, t.description, t.createdAt AS createdAt, t.createdBy, t.isPublic,
+           t.updatedAt, u.username AS creatorUsername, u.avatarUrl AS creatorAvatarUrl
+    FROM topics t JOIN users u ON u.userId = t.createdBy
+    WHERE ${filter}
+  `, 't', cursor);
+  const rows = db.prepare(`
+    WITH topicPage AS (
+      ${page.query}
+    )
+    SELECT page.*,
+           (SELECT COUNT(*) FROM posts WHERE topicId = page.id) AS postCount,
+           (SELECT json_object('postId', p.id, 'topicId', p.topicId, 'posterId', p.createdBy,
+                               'content', p.content, 'createdAt', p.createdAt, 'updatedAt', p.updatedAt,
+                               'imageUrl', p.imageUrl, 'authorUsername', pu.username,
+                               'authorAvatarUrl', pu.avatarUrl)
+            FROM posts p JOIN users pu ON pu.userId = p.createdBy
+            WHERE p.topicId = page.id ORDER BY p.createdAt ASC, p.id ASC LIMIT 1) AS previewJson
+    FROM topicPage page ORDER BY page.createdAt DESC, page.id DESC
+  `).all({
+    ...filterParams,
+    ...page.params,
+    fetchLimit: limit + 1
+  }) as TopicPageRow[];
+
+  const hasMore = rows.length > limit;
+  const pageRows = hasMore ? rows.slice(0, limit) : rows;
+  const lastRow = pageRows[pageRows.length - 1];
+  const nextCursor = hasMore && lastRow
+    ? encodeCursor(lastRow.createdAt, lastRow.id)
+    : null;
+
+  const topics = pageRows.map((row) => {
+    const { previewJson, postCount, ...topic } = row;
+    return {
       ...topic,
       description: topic.description ?? topic.title,
       isPublic: topic.isPublic === 1,
       updatedAt: topic.updatedAt ?? topic.createdAt,
-      posts: postsByTopic.get(topic.id) || []
-    }));
+      postCount,
+      posts: previewJson === null ? [] : [JSON.parse(previewJson)]
+    };
+  });
 
-    res.json(topicsWithPosts);
+  res.json({ topics, nextCursor });
+}
+
+// Get all topics
+router.get('/', (req: Request, res: Response) => {
+  try {
+    sendTopicPage(req, res, PUBLIC_TOPICS_FILTER);
   } catch (error) {
     handleServerError(res, error, 'Failed to get topics');
   }
@@ -149,33 +289,12 @@ router.get('/', (_req: Request, res: Response) => {
 // Get topics followed by a user
 router.get('/followed/:userId', (req: Request, res: Response) => {
   try {
-    const { userId } = req.params;
-    
-    // Get topics followed by the user
-    const topics = db.prepare(`
-      SELECT DISTINCT t.id, t.title, t.description, t.createdAt,
-             u.username as creatorUsername, COALESCE(ut.userId, t.createdBy) as createdBy,
-             t.isPublic, t.updatedAt, u.avatarUrl as creatorAvatarUrl
-      FROM topics t
-      LEFT JOIN userTopics ut ON t.id = ut.topicId
-      JOIN users u ON COALESCE(ut.userId, t.createdBy) = u.userId
-      LEFT JOIN follows f ON t.id = f.topicId AND f.followerId = ?
-      WHERE f.topicId IS NOT NULL
-      ORDER BY t.createdAt DESC
-    `).all(userId) as { id: number; title: string; createdAt: string; 
-      creatorUsername: string; createdBy: string; description: string | null; 
-      isPublic: number | null; updatedAt: string | null; creatorAvatarUrl: string | null }[];
-
-    const postsByTopic = getPostsByTopicIds(topics.map(t => t.id));
-    const topicsWithPosts = topics.map((topic) => ({
-      ...topic,
-      description: topic.description ?? topic.title,
-      isPublic: topic.isPublic === 1,
-      updatedAt: topic.updatedAt ?? topic.createdAt,
-      posts: postsByTopic.get(topic.id) || []
-    }));
-
-    res.json(topicsWithPosts);
+    const { userId } = req.params as { userId: string };
+    const authUserId = (req as AuthRequest).user?.userId;
+    if (!authUserId || authUserId !== userId) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    sendTopicPage(req, res, FOLLOWED_TOPICS_FILTER, { userId });
   } catch (error) {
     handleServerError(res, error, 'Failed to get followed topics');
   }
@@ -184,31 +303,11 @@ router.get('/followed/:userId', (req: Request, res: Response) => {
 // Get topics by user ID
 router.get('/user/:userId', (req: Request, res: Response) => {
   try {
-    const { userId } = req.params;
-    
-    const topics = db.prepare(`
-      SELECT DISTINCT t.id, t.title, t.description, t.createdAt,
-             u.username as creatorUsername, COALESCE(ut.userId, t.createdBy) as createdBy,
-             t.isPublic, t.updatedAt
-      FROM topics t
-      LEFT JOIN userTopics ut ON t.id = ut.topicId
-      JOIN users u ON COALESCE(ut.userId, t.createdBy) = u.userId
-      WHERE COALESCE(ut.userId, t.createdBy) = ?
-      ORDER BY t.createdAt DESC
-    `).all(userId) as { id: number; title: string; createdAt: string; 
-      creatorUsername: string; createdBy: string; description: string | null; 
-      isPublic: number | null; updatedAt: string | null }[];
-
-    const postsByTopic = getPostsByTopicIds(topics.map(t => t.id));
-    const topicsWithPosts = topics.map((topic) => ({
-      ...topic,
-      description: topic.description ?? topic.title,
-      isPublic: topic.isPublic === 1,
-      updatedAt: topic.updatedAt ?? topic.createdAt,
-      posts: postsByTopic.get(topic.id) || []
-    }));
-
-    res.json(topicsWithPosts);
+    const { userId } = req.params as { userId: string };
+    sendTopicPage(req, res, USER_TOPICS_FILTER, {
+      userId,
+      authUserId: (req as AuthRequest).user?.userId ?? ''
+    });
   } catch (error) {
     handleServerError(res, error, 'Failed to get user topics');
   }
@@ -217,43 +316,12 @@ router.get('/user/:userId', (req: Request, res: Response) => {
 // Get topics from friends
 router.get('/friends/:userId', (req: Request, res: Response) => {
   try {
-    const { userId } = req.params;
-    
-    const topics = db.prepare(`
-      SELECT DISTINCT t.id, t.title, t.description, t.createdAt,
-             u.username as creatorUsername, COALESCE(ut.userId, t.createdBy) as createdBy,
-             t.isPublic, t.updatedAt, u.avatarUrl as creatorAvatarUrl
-      FROM topics t
-      LEFT JOIN userTopics ut ON t.id = ut.topicId
-      JOIN users u ON COALESCE(ut.userId, t.createdBy) = u.userId
-      JOIN friendships f ON (
-        (f.userId = ? AND f.friendId = COALESCE(ut.userId, t.createdBy) AND f.status = 'accepted') OR
-        (f.friendId = ? AND f.userId = COALESCE(ut.userId, t.createdBy) AND f.status = 'accepted')
-      )
-      WHERE t.isPublic = 1 OR COALESCE(ut.userId, t.createdBy) IN (
-        SELECT f2.friendId
-        FROM friendships f2
-        WHERE f2.userId = ? AND f2.status = 'accepted'
-        UNION
-        SELECT f3.userId
-        FROM friendships f3
-        WHERE f3.friendId = ? AND f3.status = 'accepted'
-      )
-      ORDER BY t.createdAt DESC
-    `).all(userId, userId, userId, userId) as { id: number; title: string; createdAt: string; 
-      creatorUsername: string; createdBy: string; description: string | null; 
-      isPublic: number | null; updatedAt: string | null; creatorAvatarUrl: string | null }[];
-
-    const postsByTopic = getPostsByTopicIds(topics.map(t => t.id));
-    const topicsWithPosts = topics.map((topic) => ({
-      ...topic,
-      description: topic.description ?? topic.title,
-      isPublic: topic.isPublic === 1,
-      updatedAt: topic.updatedAt ?? topic.createdAt,
-      posts: postsByTopic.get(topic.id) || []
-    }));
-
-    res.json(topicsWithPosts);
+    const { userId } = req.params as { userId: string };
+    const authUserId = (req as AuthRequest).user?.userId;
+    if (!authUserId || authUserId !== userId) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    sendTopicPage(req, res, FRIEND_TOPICS_FILTER, { userId });
   } catch (error) {
     handleServerError(res, error, 'Failed to get friend topics');
   }
@@ -264,12 +332,27 @@ router.get('/:topicId', (req: Request, res: Response) => {
   try {
     const { topicId } = req.params;
     const authUserId = (req as AuthRequest).user?.userId;
-    
+
+    const beforeRaw = req.query.before;
+    let before: PageCursor | null = null;
+    if (beforeRaw !== undefined) {
+      const decoded = decodeCursor(beforeRaw);
+      if (decoded === undefined) {
+        return res.status(400).json({ error: 'Invalid cursor' });
+      }
+      before = decoded;
+    }
+    const limit = parseLimit(req.query.limit, POSTS_DEFAULT_LIMIT, POSTS_MAX_LIMIT);
+    if (limit === undefined) {
+      return res.status(400).json({ error: 'Invalid limit' });
+    }
+
     const topic = db.prepare(`
       SELECT t.id, t.title, t.description, t.createdAt,
              u.username as creatorUsername, u.avatarUrl as creatorAvatarUrl,
              COALESCE(ut.userId, t.createdBy) as createdBy,
-             t.isPublic, t.updatedAt
+             t.isPublic, t.updatedAt,
+             (SELECT COUNT(*) FROM posts WHERE topicId = t.id) AS postCount
       FROM topics t
       LEFT JOIN userTopics ut ON t.id = ut.topicId
       JOIN users u ON COALESCE(ut.userId, t.createdBy) = u.userId
@@ -289,20 +372,56 @@ router.get('/:topicId', (req: Request, res: Response) => {
       LIMIT 1
     `).get(topicId, authUserId ?? '', authUserId ?? '', authUserId ?? '') as { id: number; title: string; createdAt: string;
       creatorUsername: string; creatorAvatarUrl: string | null; createdBy: string; description: string | null;
-      isPublic: number | null; updatedAt: string | null } | null;
-    
+      isPublic: number | null; updatedAt: string | null; postCount: number } | null;
+
     if (!topic) {
       return res.status(404).json({ error: 'Topic not found' });
     }
 
-    const posts = getPostsForTopic(topic.id);
+    // Posts are selected newest-first for pagination, then reversed for display
+    const page = pageSelect(`
+      SELECT p.id AS id, p.topicId, p.content, p.createdBy, p.createdAt AS createdAt, p.updatedAt,
+             p.imageUrl, u.username as authorUsername, u.avatarUrl as authorAvatarUrl
+      FROM posts p
+      JOIN users u ON p.createdBy = u.userId
+      WHERE p.topicId = @topicId
+    `, 'p', before);
+    const postRows = db.prepare(page.query).all({
+      topicId,
+      ...page.params,
+      fetchLimit: limit + 1
+    }) as {
+      id: number; topicId: number; content: string; createdBy: string; createdAt: string;
+      updatedAt: string; imageUrl: string | null;
+      authorUsername: string; authorAvatarUrl: string | null;
+    }[];
+
+    const hasMore = postRows.length > limit;
+    const pageRows = hasMore ? postRows.slice(0, limit) : postRows;
+    const oldestIncluded = pageRows[pageRows.length - 1];
+    const nextPostsCursor = hasMore && oldestIncluded
+      ? encodeCursor(oldestIncluded.createdAt, oldestIncluded.id)
+      : null;
+
+    const posts: Post[] = [...pageRows].reverse().map((row) => ({
+      postId: row.id,
+      topicId: row.topicId,
+      posterId: row.createdBy,
+      content: row.content,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      imageUrl: row.imageUrl,
+      authorUsername: row.authorUsername,
+      authorAvatarUrl: row.authorAvatarUrl
+    }));
 
     const topicWithPosts = {
       ...topic,
       description: topic.description ?? topic.title,
       isPublic: topic.isPublic === 1,
       updatedAt: topic.updatedAt ?? topic.createdAt,
-      posts: posts
+      posts,
+      nextPostsCursor
     };
 
     res.json(topicWithPosts);
@@ -409,21 +528,59 @@ router.post('/:topicId/posts', uploadSingleImage, async (req: Request, res: Resp
     }
 
     if (createdBy && createdBy !== authUserId) {
+      if (req.file?.path && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
       return res.status(403).json({ error: 'Unauthorized user for post creation' });
     }
-    
-    // Check if topic exists
-    const topic = db.prepare('SELECT id FROM topics WHERE id = ?').
-    get(topicId) as { id: number } | null;
+
+    // Check that the topic exists and is visible to the caller
+    const topic = db.prepare(`
+      SELECT t.id,
+        CASE WHEN (
+          t.isPublic = 1
+          OR COALESCE(ut.userId, t.createdBy) = ?
+          OR EXISTS (
+            SELECT 1 FROM friendships f
+            WHERE f.status = 'accepted'
+              AND (
+                (f.userId = ? AND f.friendId = COALESCE(ut.userId, t.createdBy))
+                OR (f.friendId = ? AND f.userId = COALESCE(ut.userId, t.createdBy))
+              )
+          )
+        ) THEN 1 ELSE 0 END AS isVisible
+      FROM topics t
+      LEFT JOIN userTopics ut ON t.id = ut.topicId
+      WHERE t.id = ?
+      LIMIT 1
+    `).get(authUserId, authUserId, authUserId, topicId) as
+      { id: number; isVisible: number } | null;
+
     if (!topic) {
+      if (req.file?.path && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
       return res.status(404).json({ error: 'Topic not found' });
     }
-    
+    if (!topic.isVisible) {
+      if (req.file?.path && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+
     // Insert the post
     let postId = 0;
     const postContent = typeof content === 'string' ? content.trim() : '';
     const imageUrl = req.file ? `/uploads/${authUserId}/${req.file.filename}` : null;
+    if (req.file && !isValidImageFile(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+      return res.status(400).json({ error: 'Invalid image file content' });
+    }
     if (!postContent && !imageUrl) {
+      if (req.file?.path && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
       return res.status(400).json({ error: 'Post content or image is required' });
     }
     try {
@@ -481,6 +638,13 @@ router.post('/posts/:postId/image', upload.single('image'), (req: Request, res: 
       return res.status(403).json({ error: 'Unauthorized' });
     }
 
+    if (!isValidImageFile(file.path)) {
+      if (fs.existsSync(file.path)) {
+        fs.unlinkSync(file.path);
+      }
+      return res.status(400).json({ error: 'Invalid image file content' });
+    }
+
     const safeUserId = path.basename(authUserId);
 
     // Update the post with image URL
@@ -522,9 +686,6 @@ router.post('/posts/:postId/image', upload.single('image'), (req: Request, res: 
     handleServerError(res, error, 'Failed to upload image');
   }
 });
-
-// Serve static files from the uploads directory
-router.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 // Follow a topic
 router.post('/follows', (req: Request, res: Response) => {
