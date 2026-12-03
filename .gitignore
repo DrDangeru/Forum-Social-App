@@ -55,8 +55,7 @@ vs_BuildTools.exe
 
 
 # Upload directories
-/uploads
-src/pics
+src/Pics/
 uploads/
 /server/uploads
 
