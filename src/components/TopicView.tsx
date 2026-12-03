@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router';
 import { Button } from './ui/button';
 import type { Topic } from '../types/clientTypes';
@@ -11,28 +11,46 @@ import { Heart, HeartOff, ArrowLeft, Calendar, Terminal, MessageSquare } from 'l
 import './TopicView.css';
 export default function TopicView() {
   const { topicId } = useParams();
+  return <TopicViewContent key={topicId} topicId={topicId} />;
+}
+
+function TopicViewContent({ topicId }: { topicId: string | undefined }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [topic, setTopic] = useState<Topic | null>(null);
   const [loading, setLoading] = useState(false);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState<string | null>(null);
+  const olderRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchTopic = async () => {
       try {
         setLoading(true);
-        const data = await api.get(`/api/topics/${topicId}`);
+        const data = await api.get<Topic>(`/api/topics/${topicId}`, {
+          signal: controller.signal
+        });
+        if (controller.signal.aborted) return;
         setTopic(data);
       } catch (error) {
+        if (controller.signal.aborted) return;
         console.error('Failed to fetch topic:', error);
         navigate('/topics');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchTopic();
+    return () => {
+      controller.abort();
+      olderRequest.current?.abort();
+    };
   }, [topicId, navigate]);
 
   useEffect(() => {
@@ -82,6 +100,44 @@ export default function TopicView() {
     }
   };
 
+  const loadOlderPosts = async () => {
+    const cursor = topic?.nextPostsCursor;
+    if (!topic || !cursor || loadingOlder) return;
+
+    olderRequest.current?.abort();
+    const controller = new AbortController();
+    olderRequest.current = controller;
+    setLoadingOlder(true);
+    setOlderError(null);
+
+    try {
+      const data = await api.get<Topic>(
+        `/api/topics/${topicId}?before=${encodeURIComponent(cursor)}`,
+        { signal: controller.signal }
+      );
+      if (controller.signal.aborted) return;
+
+      setTopic((prev) => {
+        if (!prev || prev.id !== data.id) return prev;
+        const existing = new Set((prev.posts || []).map((post) => post.postId));
+        const older = (data.posts || []).filter((post) => !existing.has(post.postId));
+        return {
+          ...prev,
+          posts: [...older, ...(prev.posts || [])],
+          nextPostsCursor: data.nextPostsCursor ?? null
+        };
+      });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      console.error('Failed to load older posts:', error);
+      setOlderError('Failed to load older entries.');
+    } finally {
+      if (!controller.signal.aborted) {
+        setLoadingOlder(false);
+      }
+    }
+  };
+
   const handleCreatePost = async (content: string, image?: File | null) => {
     if (!user || !topic) return;
 
@@ -108,6 +164,7 @@ export default function TopicView() {
         if (!prev) return null;
         return {
           ...prev,
+          postCount: (prev.postCount ?? 0) + 1,
           posts: [...(prev.posts || []), newPost]
         };
       });
@@ -312,9 +369,25 @@ export default function TopicView() {
           </h2>
           <div className="section-rule" />
           <div className="topic-view__log-count">
-            {topic.posts?.length || 0} Entries Recorded
+            {topic.postCount ?? topic.posts?.length ?? 0} Entries Recorded
           </div>
         </div>
+
+        {topic.nextPostsCursor && (
+          <div className="topic-view__older">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={loadOlderPosts}
+              disabled={loadingOlder}
+            >
+              {loadingOlder ? 'Loading...' : 'Load older posts'}
+            </Button>
+            {olderError && (
+              <p className="topic-view__older-error">{olderError}</p>
+            )}
+          </div>
+        )}
 
         <div className="topic-view__log-panel neo-glass-card">
           <div className="topic-view__log-body">

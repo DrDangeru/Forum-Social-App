@@ -14,14 +14,17 @@ import {
 
 import './FriendTopics.css';
 export default function FriendTopics() {
-  const { 
+  const {
     friendTopics,
     friendTopicsLoading: loading,
-    friendTopicsError: error
+    friendTopicsError: error,
+    friendTopicsNextCursor,
+    loadMoreFriendTopics,
+    refreshFriendTopics
   } = useTopics();
   const navigate = useNavigate();
 
-  if (loading) {
+  if (loading && friendTopics.length === 0) {
     return (
       <div className="loading-state">
         <div className="loading-state__spinner" />
@@ -30,7 +33,7 @@ export default function FriendTopics() {
     );
   }
 
-  if (error) {
+  if (error && friendTopics.length === 0) {
     return (
       <div className="friend-topics__error container">
         <div className="friend-topics__error-card neo-brutal-card">
@@ -83,7 +86,7 @@ export default function FriendTopics() {
             <h2 className="friend-topics__channels-title">Active Channels</h2>
             <div className="section-rule" />
             <div className="friend-topics__channels-count">
-              {friendTopics.length} SIGNALS_DETECTED
+              {friendTopics.length} SIGNALS_SHOWN
             </div>
           </div>
 
@@ -153,6 +156,32 @@ export default function FriendTopics() {
               </div>
             ))}
           </div>
+
+          {error && (
+            <div className="friend-topics__list-error">
+              <p className="friend-topics__list-error-text">{error}</p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={refreshFriendTopics}
+                disabled={loading}
+              >
+                Retry
+              </Button>
+            </div>
+          )}
+
+          {friendTopicsNextCursor && (
+            <div className="friend-topics__load-more">
+              <Button
+                variant="outline"
+                onClick={loadMoreFriendTopics}
+                disabled={loading}
+              >
+                {loading ? 'Loading...' : 'Load more topics'}
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

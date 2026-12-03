@@ -1,8 +1,9 @@
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Button } from './ui/button';
 import { useEffect, useState } from 'react';
-import { User, Topic } from '../types/clientTypes';
+import { User } from '../types/clientTypes';
 import { useAuth } from '@/hooks/useAuth';
+import { useTopicPage } from '@/hooks/useTopicPage';
 import { api } from '../lib/api';
 import { useNavigate } from 'react-router';
 import { 
@@ -21,51 +22,59 @@ const Followed = () => {
   const { user } = useAuth();
   const currentUserId = user?.userId;
   const [followedUsers, setFollowedUsers] = useState<User[]>([]);
-  const [followedTopics, setFollowedTopics] = useState<Topic[]>([]);
-  const [userTopics, setUserTopics] = useState<Topic[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [usersLoading, setUsersLoading] = useState(true);
+  const {
+    topics: followedTopics,
+    loading: friendTopicsLoading,
+    error: friendTopicsError,
+    nextCursor: friendTopicsNextCursor,
+    loadMore: loadMoreFriendTopics,
+    refresh: refreshFriendTopics
+  } = useTopicPage(currentUserId ? `/api/topics/friends/${currentUserId}` : undefined);
+  const {
+    topics: userTopics,
+    loading: userTopicsLoading,
+    error: userTopicsError,
+    nextCursor: userTopicsNextCursor,
+    loadMore: loadMoreUserTopics,
+    refresh: refreshUserTopics
+  } = useTopicPage(currentUserId ? `/api/topics/user/${currentUserId}` : undefined);
   const navigate = useNavigate();
 
-  const fetchFollowData = async () => {
-    if (!currentUserId) {
-      return;
-    }
-
-    try {
-      const [friendsData, friendsTopicsData, userTopicsData] = await Promise.all([
-        api.get<User[]>(`/api/friends/${currentUserId}`),
-        api.get<Topic[]>(`/api/topics/friends/${currentUserId}`),
-        api.get<Topic[]>(`/api/topics/user/${currentUserId}`),
-      ]);
-
-      setFollowedUsers(friendsData);
-      setFollowedTopics(friendsTopicsData);
-      setUserTopics(userTopicsData);
-    } catch (error) {
-      console.error('Error fetching follow data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // const handleUnfollow = async (targetUserId: number) => {
-  //   try {
-  //     await axios.delete('http://localhost:3001/api/follow', {
-  //       data: {
-  //         followerId: currentUserId,
-  //         followingId: targetUserId
-  //       }
-  //     });
-  //     fetchFollowData(); // Refresh the lists
-  //   } catch (error) {
-  //     console.error('Error unfollowing user:', error);
-  //   }
-  // };
-
   useEffect(() => {
-    fetchFollowData();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUserId ]);
+    let cancelled = false;
+
+    const fetchFriends = async () => {
+      if (!currentUserId) {
+        setUsersLoading(false);
+        return;
+      }
+
+      try {
+        const friendsData = await api.get<User[]>(`/api/friends/${currentUserId}`);
+        if (!cancelled) {
+          setFollowedUsers(friendsData);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error('Error fetching friends:', error);
+        }
+      } finally {
+        if (!cancelled) {
+          setUsersLoading(false);
+        }
+      }
+    };
+
+    void fetchFriends();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUserId]);
+
+  const loading = usersLoading
+    || (friendTopicsLoading && followedTopics.length === 0)
+    || (userTopicsLoading && userTopics.length === 0);
 
   if (loading) {
     return (
@@ -108,7 +117,7 @@ const Followed = () => {
               <h2 className="followed__section-title">Squad Intel</h2>
               <div className="section-rule" />
               <div className="followed__section-count">
-                {followedTopics.length} ACTIVE_CHANNELS
+                {followedTopics.length} SIGNALS_SHOWN
               </div>
             </div>
 
@@ -169,6 +178,32 @@ const Followed = () => {
                 ))}
               </div>
             )}
+
+            {friendTopicsError && (
+              <div className="followed__list-error">
+                <p className="followed__list-error-text">{friendTopicsError}</p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={refreshFriendTopics}
+                  disabled={friendTopicsLoading}
+                >
+                  Retry
+                </Button>
+              </div>
+            )}
+
+            {friendTopicsNextCursor && (
+              <div className="followed__load-more">
+                <Button
+                  variant="outline"
+                  onClick={loadMoreFriendTopics}
+                  disabled={friendTopicsLoading}
+                >
+                  {friendTopicsLoading ? 'Loading...' : 'Load more topics'}
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* User's Own Topics Section */}
@@ -177,7 +212,7 @@ const Followed = () => {
               <h2 className="followed__section-title">Your Archives</h2>
               <div className="section-rule" />
               <div className="followed__archive-count">
-                {userTopics.length} RECORDS
+                {userTopics.length} RECORDS_SHOWN
               </div>
             </div>
 
@@ -210,6 +245,32 @@ const Followed = () => {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {userTopicsError && (
+              <div className="followed__list-error">
+                <p className="followed__list-error-text">{userTopicsError}</p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={refreshUserTopics}
+                  disabled={userTopicsLoading}
+                >
+                  Retry
+                </Button>
+              </div>
+            )}
+
+            {userTopicsNextCursor && (
+              <div className="followed__load-more">
+                <Button
+                  variant="outline"
+                  onClick={loadMoreUserTopics}
+                  disabled={userTopicsLoading}
+                >
+                  {userTopicsLoading ? 'Loading...' : 'Load more topics'}
+                </Button>
               </div>
             )}
           </div>

@@ -358,4 +358,32 @@
   .user-topics__composer-submit:hover {
     background-color: var(--gray-800);
   }
+
+  .user-topics__view-full {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--black);
+    text-decoration: underline;
+    white-space: nowrap;
+  }
+
+  .user-topics__list-error {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .user-topics__list-error-text {
+    color: var(--red-500);
+    font-weight: 700;
+  }
+
+  .user-topics__load-more {
+    display: flex;
+    justify-content: center;
+    margin-top: 1.5rem;
+  }
 }

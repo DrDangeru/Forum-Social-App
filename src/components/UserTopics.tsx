@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { Link } from 'react-router';
 import { Button } from './ui/button';
-import type { Topic, Post, UserTopicsProps } from '../types/clientTypes';
+import type { Post, UserTopicsProps } from '../types/clientTypes';
 import { Textarea } from './ui/textarea.tsx';
 import { api } from '../lib/api';
 import { useAuth } from '../hooks/useAuth';
+import { useTopicPage } from '../hooks/useTopicPage';
 import { MessageSquare, Calendar, Globe, Lock, Send, Terminal } from 'lucide-react';
 
 import './UserTopics.css';
@@ -12,35 +14,18 @@ export default function UserTopics({
   showCreateButton = false,
   onCreateTopic,
 }: UserTopicsProps) {
-  const [topics, setTopics] = useState<Topic[]>([]);
+  const {
+    topics,
+    setTopics,
+    loading: topicsLoading,
+    error: topicsError,
+    nextCursor,
+    loadMore,
+    refresh: refreshTopics
+  } = useTopicPage(userId ? `/api/topics/user/${userId}` : undefined);
   const [loading, setLoading] = useState(false);
   const [postContents, setPostContents] = useState<Record<number, string>>({});
   const { user } = useAuth();
-
-  useEffect(() => {
-    const fetchTopics = async () => {
-      if (!userId) return;
-
-      try {
-        setLoading(true);
-        const fetchedTopics = await api.get(`/api/topics/user/${userId}`);
-
-        // Ensure each topic has a posts array
-        const processedTopics = fetchedTopics.map((topic: any) => ({
-          ...topic,
-          posts: topic.posts || [],
-        }));
-
-        setTopics(processedTopics);
-      } catch (error) {
-        console.error('Failed to fetch topics:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchTopics();
-  }, [userId]);
 
   const handleCreatePost = async (topicId: number) => {
     try {
@@ -68,6 +53,7 @@ export default function UserTopics({
           if (topic.id === topicId) {
             return {
               ...topic,
+              postCount: (topic.postCount ?? 0) + 1,
               posts: [...(topic.posts || []), newPost],
             };
           }
@@ -85,7 +71,7 @@ export default function UserTopics({
     }
   };
 
-  if (loading && topics.length === 0) {
+  if (topicsLoading && topics.length === 0) {
     return (
       <div className="user-topics__loading-list">
         <div className="user-topics__skeleton neo-brutal-card" />
@@ -94,7 +80,7 @@ export default function UserTopics({
     );
   }
 
-  if (topics.length === 0) {
+  if (topics.length === 0 && !topicsError) {
     return (
       <div className="user-topics__empty-wrap">
         <div className="user-topics__empty neo-brutal-card">
@@ -161,15 +147,24 @@ export default function UserTopics({
                 <div className="user-topics__intel-header">
                   <h4 className="user-topics__intel-title">
                     <MessageSquare size={16} strokeWidth={3} />
-                    Intel Log ({topic.posts?.length || 0})
+                    Intel Log ({topic.postCount ?? topic.posts?.length ?? 0})
                   </h4>
                   <div className="user-topics__intel-rule" />
+                  {(topic.postCount ?? 0) > (topic.posts?.length ?? 0) && (
+                    <Link
+                      to={`/topics/${topic.id}`}
+                      className="user-topics__view-full"
+                    >
+                      View full log
+                    </Link>
+                  )}
                 </div>
 
                 {/* Existing posts */}
                 {topic.posts && topic.posts.length > 0 ? (
                   <div className="user-topics__intel-list">
                     {topic.posts
+                      .slice()
                       .sort((a, b) =>
                         new Date(a.createdAt).getTime() -
                         new Date(b.createdAt).getTime()
@@ -226,6 +221,27 @@ export default function UserTopics({
           </div>
         ))}
       </div>
+
+      {topicsError && (
+        <div className="user-topics__list-error">
+          <p className="user-topics__list-error-text">{topicsError}</p>
+          <Button variant="outline" size="sm" onClick={refreshTopics} disabled={topicsLoading}>
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {nextCursor && (
+        <div className="user-topics__load-more">
+          <Button
+            variant="outline"
+            onClick={loadMore}
+            disabled={topicsLoading}
+          >
+            {topicsLoading ? 'Loading...' : 'Load more topics'}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

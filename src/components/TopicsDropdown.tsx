@@ -76,7 +76,7 @@ export const TopicsDropdown: React.FC = () => {
                   className="topics-dropdown__more-link"
                   onClick={() => setIsOpen(false)}
                 >
-                  View all ({userTopics.length})
+                  View all
                 </Link>
               )}
             </div>
@@ -111,7 +111,7 @@ export const TopicsDropdown: React.FC = () => {
                   className="topics-dropdown__more-link"
                   onClick={() => setIsOpen(false)}
                 >
-                  View all ({friendTopics.length})
+                  View all
                 </Link>
               )}
             </div>

@@ -699,4 +699,22 @@
     color: var(--gray-400);
     display: block;
   }
+
+  .followed__list-error {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .followed__list-error-text {
+    color: var(--red-500);
+    font-weight: 700;
+  }
+
+  .followed__load-more {
+    display: flex;
+    justify-content: center;
+    margin-top: 1.5rem;
+  }
 }

@@ -182,10 +182,18 @@ export interface Topic {
   isPublic?: boolean;
   creatorUsername?: string;
   creatorAvatarUrl?: string | null;
+  postCount?: number;
+  nextPostsCursor?: string | null;
   firstPost?: Post & {
     authorUsername?: string;
     authorAvatarUrl?: string | null;
   };
+}
+
+// Paginated topic list response
+export interface TopicPage {
+  topics: Topic[];
+  nextCursor: string | null;
 }
 
 // Post definition
