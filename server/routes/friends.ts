@@ -11,35 +11,6 @@ import type { AuthRequest } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// Ensure friend-related tables exist
-function ensureFriendTablesExist() {
-  // Create friendRequests table if it doesn't exist
-  db.prepare(`
-    CREATE TABLE IF NOT EXISTS friendRequests (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      senderId TEXT NOT NULL,
-      receiverId TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'pending',
-      createdAt TEXT NOT NULL,
-      UNIQUE(senderId, receiverId, status)
-    )
-  `).run();
-
-  // Create friendships table if it doesn't exist
-  db.prepare(`
-    CREATE TABLE IF NOT EXISTS friendships (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      userId TEXT NOT NULL,
-      friendId TEXT NOT NULL,
-      status TEXT DEFAULT 'pending',
-      createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE(userId, friendId),
-      FOREIGN KEY (userId) REFERENCES users (userId),
-      FOREIGN KEY (friendId) REFERENCES users (userId)
-    );
-  `).run();
-}
-
 // Get all friends for a user
 router.get('/:userId', (req: Request, res: Response) => {
   try {
@@ -48,8 +19,6 @@ router.get('/:userId', (req: Request, res: Response) => {
     if (!authUserId || authUserId !== userId) {
       return res.status(403).json({ error: 'Unauthorized to view friends for this user' });
     }
-    
-    ensureFriendTablesExist();
     
     // Get all friends
     const friends = db.prepare(`
@@ -75,8 +44,6 @@ router.get('/:userId/requests', (req: Request, res: Response) => {
     if (!authUserId || authUserId !== userId) {
       return res.status(403).json({ error: 'Unauthorized to view friend requests for this user' });
     }
-    
-    ensureFriendTablesExist();
     
     // Get received friend requests
     const receivedRequests = db.prepare(`
@@ -130,8 +97,6 @@ router.post('/request', (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Cannot send a friend request to yourself' });
     }
     
-    ensureFriendTablesExist();
-
     const receiverExists = db.prepare('SELECT 1 FROM users WHERE userId = ?').get(receiverIdStr);
     if (!receiverExists) {
       return res.status(404).json({ error: 'Receiver not found' });
@@ -209,8 +174,6 @@ router.put('/request/:requestId', (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Invalid status' });
     }
     
-    ensureFriendTablesExist();
-    
     // Get the request
     const request = db.prepare(`
       SELECT * FROM friendRequests WHERE id = ? AND status = 'pending'
@@ -270,8 +233,6 @@ router.delete('/:userId/friend/:friendId', (req: Request, res: Response) => {
       return res.status(403).json({ error: 'Unauthorized to remove friends for this user' });
     }
     console.log('[Friend Remove] Attempting to remove friendship:', { userId, friendId });
-    
-    ensureFriendTablesExist();
     
     // Delete friendship entries
     const result = db.prepare(`

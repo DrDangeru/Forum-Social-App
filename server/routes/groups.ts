@@ -75,78 +75,68 @@ router.get('/my/:userId', (req: Request, res: Response) => {
 });
 
 // Get a specific group by ID
-router.get('/:groupId', (req: Request, res: Response) => {
+router.get('/:groupId', (req: AuthRequest, res: Response) => {
   try {
     const { groupId } = req.params;
-    const authUserId = (req as AuthRequest).user?.userId;
-    const queryUserId = req.query.userId as string | undefined;
-    const effectiveUserId = authUserId || queryUserId;
-    
-    const group = db.prepare(`
-      SELECT g.*, u.username as creatorUsername, u.avatarUrl as creatorAvatarUrl,
-             (SELECT COUNT(*) FROM groupMembers WHERE groupId = g.id) as memberCount
+    const row = db.prepare(`
+      SELECT g.*, u.username AS creatorUsername, u.avatarUrl AS creatorAvatarUrl,
+             (SELECT COUNT(*) FROM groupMembers WHERE groupId = g.id) AS memberCount,
+             gm.role AS userRole,
+             CASE
+               WHEN g.accessType <> 'invitation' OR gm.role IS NOT NULL THEN 1
+               ELSE EXISTS (
+                 SELECT 1 FROM groupInvitations
+                 WHERE groupId = g.id AND inviteeId = @userId AND status = 'pending'
+               )
+             END AS canView
       FROM groups g
       JOIN users u ON g.createdBy = u.userId
-      WHERE g.id = ?
-    `).get(groupId) as (Group & { memberCount: number }) | null;
+      LEFT JOIN groupMembers gm ON gm.groupId = g.id AND gm.userId = @userId
+      WHERE g.id = @groupId
+    `).get({ groupId, userId: req.user?.userId ?? null }) as
+      | (Group & { userRole: string | null; canView: 0 | 1 })
+      | undefined;
 
-    if (!group) {
+    if (!row) {
       return res.status(404).json({ error: 'Group not found' });
     }
-
-    const membership = effectiveUserId
-      ? (db.prepare(`
-          SELECT role FROM groupMembers WHERE groupId = ? AND userId = ?
-        `).get(groupId, effectiveUserId) as { role: string } | null)
-      : null;
-
-    if (group.accessType === 'invitation' && !membership) {
-      const hasInvitation = effectiveUserId
-        ? db.prepare(`
-            SELECT 1 FROM groupInvitations WHERE groupId = ? AND inviteeId = ? AND status = 'pending'
-          `).get(groupId, effectiveUserId)
-        : null;
-      if (!hasInvitation) {
-        return res.status(403).json({ error: 'This group requires an invitation to view' });
-      }
+    const { canView, userRole, ...group } = row;
+    if (!canView) {
+      return res.status(403).json({ error: 'This group requires an invitation to view' });
     }
-
-    return res.json({
-      ...group,
-      isMember: !!membership,
-      userRole: membership?.role
-    });
+    return res.json({ ...group, isMember: userRole !== null, userRole: userRole ?? undefined });
   } catch (error) {
     handleServerError(res, error, 'Failed to get group');
   }
 });
 
 // Get group members
-router.get('/:groupId/members', (req: Request, res: Response) => {
+router.get('/:groupId/members', (req: AuthRequest, res: Response) => {
   try {
     const { groupId } = req.params;
-    const authUserId = (req as AuthRequest).user?.userId;
+    const group = db.prepare(`
+      SELECT CASE
+        WHEN g.accessType <> 'invitation' THEN 1
+        WHEN EXISTS (
+          SELECT 1 FROM groupMembers
+          WHERE groupId = g.id AND userId = @userId
+        ) THEN 1
+        ELSE EXISTS (
+          SELECT 1 FROM groupInvitations
+          WHERE groupId = g.id AND inviteeId = @userId AND status = 'pending'
+        )
+      END AS canView
+      FROM groups g
+      WHERE g.id = @groupId
+    `).get({ groupId, userId: req.user?.userId ?? null }) as { canView: 0 | 1 } | undefined;
 
-    const group = db.prepare('SELECT accessType FROM groups WHERE id = ?').get(groupId) as
-      | { accessType: string }
-      | undefined;
     if (!group) {
       return res.status(404).json({ error: 'Group not found' });
     }
-
-    if (group.accessType === 'invitation') {
-      const isAllowed = authUserId
-        ? db.prepare(`
-            SELECT 1 FROM groupMembers WHERE groupId = ? AND userId = ?
-            UNION
-            SELECT 1 FROM groupInvitations WHERE groupId = ? AND inviteeId = ? AND status = 'pending'
-          `).get(groupId, authUserId, groupId, authUserId)
-        : null;
-      if (!isAllowed) {
-        return res.status(403).json({ error: 'Unauthorized to view members of this group' });
-      }
+    if (!group.canView) {
+      return res.status(403).json({ error: 'Unauthorized to view members of this group' });
     }
-    
+
     const members = db.prepare(`
       SELECT gm.*, u.username, u.firstName, u.lastName, u.avatarUrl
       FROM groupMembers gm

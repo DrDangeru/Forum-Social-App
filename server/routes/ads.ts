@@ -1,7 +1,7 @@
 import { Router, Response } from 'express';
 import db from '../db.js';
 import { AuthRequest } from '../middleware/auth.js';
-import { Ad } from '../types/types.ts'; // was types.js??
+import { Ad } from '../types/types.js';
 
 const router = Router();
 
